@@ -1,0 +1,8 @@
+# LAST. — coding instructions
+Build a small offline Android utility, not an enterprise system. Read docs/PROGRESS.md and the requested milestone in docs/ROADMAP.md first. For behavior read PRODUCT_SPEC.md; for persistence, dates and widgets read ARCHITECTURE.md; for UI read DESIGN_SYSTEM.md and the relevant design/mockups board. These paths are under docs/ unless noted. Inspect existing code before editing.
+- Work on one requested milestone; stop after verification. Keep changes focused and reuse components. Do not add features or dependencies without justification; ask before major architecture or dependency changes.
+- Preserve Kotlin/Compose, one app module, Room, DataStore and manual DI. No network permission, analytics, accounts or backend. No destructive migrations.
+- Use existing Gradle wrapper on Windows (`.\gradlew.bat :app:assembleDebug :app:testDebugUnitTest`). Run relevant instrumented tests when a device is available and approved. Never claim tests ran if they did not. Report commands, outcomes and manual device checks remaining.
+- Use workspace-scoped permissions; ask before external writes, commits, pushes, signing, destructive operations or accessing unrelated files. Never expose or commit credentials, signing keys, local.properties or personal backups.
+- Update PROGRESS.md with observed results and remaining issues; do not mark device checks complete without user confirmation. Do not start next milestone automatically.
+- Mockups are visual references; written behavior wins. Flag contradictions and ask about consequential ambiguities; use documented defaults for minor decisions.
