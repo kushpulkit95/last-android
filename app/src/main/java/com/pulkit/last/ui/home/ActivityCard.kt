@@ -1,0 +1,150 @@
+package com.pulkit.last.ui.home
+
+import com.pulkit.last.ui.components.PixelGlyph
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.pulkit.last.ui.theme.ItemGap
+
+@Composable
+internal fun ActivityCard(activity: ActivitySummary, compact: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    val largeText = LocalDensity.current.fontScale > 1.3f
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        border = BorderStroke(1.dp, colors.outlineVariant)
+    ) {
+        if (compact && largeText) {
+            Column(Modifier.padding(ItemGap)) {
+                ActivityHeading(activity)
+                Row(verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ColorBar(activity)
+                    Column(Modifier.weight(1f)) {
+                        ElapsedCounter(activity.daysAgo, compact = true)
+                        WeeklyCount(activity.thisWeek)
+                    }
+                    QuickLogButton(activity.name)
+                }
+            }
+        } else if (compact) {
+            Row(
+                Modifier.padding(horizontal = ItemGap, vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                ColorBar(activity)
+                PixelGlyph(activity.iconKey)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    ActivityName(activity.name)
+                    WeeklyCount(activity.thisWeek)
+                }
+                Box(Modifier.widthIn(max = 84.dp)) {
+                    ElapsedCounter(activity.daysAgo, compact = true)
+                }
+                QuickLogButton(activity.name)
+            }
+        } else {
+            Column(Modifier.padding(ItemGap)) {
+                ActivityHeading(activity)
+                Row(
+                    Modifier.padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    ColorBar(activity)
+                    Spacer(Modifier.width(10.dp))
+                    ElapsedCounter(activity.daysAgo, compact = false)
+                }
+                HorizontalDivider(color = colors.outlineVariant)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) { WeeklyCount(activity.thisWeek) }
+                    QuickLogButton(activity.name)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ActivityHeading(activity: ActivitySummary) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        PixelGlyph(activity.iconKey)
+        Spacer(Modifier.width(8.dp))
+        ActivityName(activity.name)
+    }
+}
+
+@Composable
+private fun ColorBar(activity: ActivitySummary) {
+    Spacer(Modifier.size(4.dp, 48.dp).background(activity.color.color, CircleShape))
+}
+
+@Composable
+private fun ActivityName(name: String) {
+    Text(
+        name.uppercase(),
+        Modifier.clearAndSetSemantics { contentDescription = name },
+        style = MaterialTheme.typography.titleSmall,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis
+    )
+}
+
+@Composable
+private fun WeeklyCount(count: Int) {
+    Text("$count THIS WEEK", style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+@Composable
+private fun ElapsedCounter(days: Int?, compact: Boolean) {
+    val label = when (days) {
+        null -> "Never logged"
+        0 -> "Today"
+        1 -> "Day ago"
+        else -> "Days ago"
+    }
+    Column(
+        Modifier.clearAndSetSemantics {
+            contentDescription = if (days == null || days == 0) label else "$days $label"
+        },
+        horizontalAlignment = if (compact) Alignment.CenterHorizontally else Alignment.Start
+    ) {
+        Text(
+            days?.toString()?.padStart(2, '0') ?: "--",
+            style = if (compact) MaterialTheme.typography.headlineLarge
+                else MaterialTheme.typography.displayMedium
+        )
+        Text(
+            label.uppercase(),
+            style = MaterialTheme.typography.labelMedium,
+            color = if (days == 0) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+private fun QuickLogButton(name: String) {
+    Box(
+        Modifier.size(48.dp).semantics {
+            role = Role.Button
+            contentDescription = "Quick log $name"
+            disabled()
+        }.padding(5.dp).border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.small),
+        contentAlignment = Alignment.Center
+    ) {
+        PixelGlyph("plus")
+    }
+}

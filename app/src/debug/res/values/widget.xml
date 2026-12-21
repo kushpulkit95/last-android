@@ -1,0 +1,8 @@
+<resources>
+    <string name="widget_demo">LAST. Shampoo demo</string>
+    <string name="widget_description">Simulate a log without recording any activity.</string>
+    <color name="widget_surface">#FFFFFF</color>
+    <color name="widget_ink">#111111</color>
+    <color name="widget_line">#E0E0E0</color>
+    <color name="widget_action">#D71921</color>
+</resources>
