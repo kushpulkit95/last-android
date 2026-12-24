@@ -20,10 +20,14 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pulkit.last.Appearance
 import com.pulkit.last.ui.components.PixelGlyph
 import com.pulkit.last.ui.home.Dashboard
-import com.pulkit.last.ui.home.sampleActivities
+import com.pulkit.last.ui.home.HomeViewModel
+import com.pulkit.last.ui.activity.ActivityEditorSheet
+import com.pulkit.last.ui.activity.ArchivedActivities
+import com.pulkit.last.ui.activity.ManagementMenu
 import com.pulkit.last.ui.theme.ItemGap
 import com.pulkit.last.ui.theme.ScreenPadding
 
@@ -32,22 +36,42 @@ private enum class Tab(val icon: String) {
 }
 
 @Composable
-internal fun LastApp(appearance: Appearance, onAppearance: (Appearance) -> Unit) {
+internal fun LastApp(model: HomeViewModel, appearance: Appearance, onAppearance: (Appearance) -> Unit) {
     var tab by rememberSaveable { mutableStateOf(Tab.Home) }
-    var count by rememberSaveable { mutableIntStateOf(sampleActivities.size) }
+    val form by model.form.collectAsStateWithLifecycle()
+    val menu by model.management.collectAsStateWithLifecycle()
+    var showArchive by rememberSaveable { mutableStateOf(false) }
+    form?.let { ActivityEditorSheet(it, model::change, model::cancel, model::save) }
+    menu?.let { ManagementMenu(it, model) }
     val states = rememberSaveableStateHolder()
-    BackHandler(tab != Tab.Home) { tab = Tab.Home }
+    BackHandler(tab != Tab.Home) {
+        if (showArchive) showArchive = false else tab = Tab.Home
+    }
 
     Surface(color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 states.SaveableStateProvider(tab.name) {
                     when (tab) {
-                        Tab.Home -> key(count) { Dashboard(remember(count) { dashboardSamples(count) }) }
+                        Tab.Home -> {
+                            val state by model.home.collectAsStateWithLifecycle()
+                            val activities = state.activities
+                            when {
+                                state.loadFailed -> Page("ACTIVITY.") {
+                                    Text("Could not load activities.")
+                                    Button(onClick = model::retry) { Text("Retry") }
+                                }
+                                activities == null -> CircularProgressIndicator(Modifier.align(Alignment.Center))
+                                else -> Dashboard(activities, onNewActivity = model::open,
+                                    onManage = { model.manage(it, false) })
+                            }
+                        }
                         Tab.Calendar -> Page("CALENDAR.") {
                             Text("Calendar preview only. History is coming later.")
                         }
-                        Tab.Settings -> Page("SETTINGS.") {
+                        Tab.Settings -> if (showArchive) {
+                            ArchivedActivities(model) { showArchive = false }
+                        } else Page("SETTINGS.") {
                             Text("Appearance", style = MaterialTheme.typography.titleMedium)
                             Column(Modifier.selectableGroup()) {
                                 Appearance.entries.forEach { option ->
@@ -66,12 +90,19 @@ internal fun LastApp(appearance: Appearance, onAppearance: (Appearance) -> Unit)
                                 }
                             }
                             Text("Applies to this session", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            SampleControls(count) { count = it }
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            OutlinedButton(onClick = { showArchive = true },
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                                Text("Archived Activities")
+                            }
                         }
                     }
                 }
             }
-            BottomTabs(tab) { tab = it }
+            BottomTabs(tab) {
+                showArchive = false
+                tab = it
+            }
         }
     }
 }

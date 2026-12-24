@@ -120,8 +120,11 @@ private val originals = mapOf(
 private val paths = pixelPaths.values.flatMap { it.entries }.associate { it.toPair() }
 
 internal object IconRegistry {
-    val categories = mapOf("Essentials" to (originals.keys - setOf("grid", "list", "plus"))) +
-        pixelPaths.mapValues { it.value.keys }
+    val categories = mapOf("Essentials" to (setOf("circle") + originals.keys - setOf("grid", "list", "plus"))) +
+        pixelPaths.mapValues { it.value.keys - "circle" }
+
+    private val choices = categories.values.flatten().toSet()
+    fun activityKey(key: String) = if (key in choices) key else "circle"
 
     fun resolve(key: String): String = if (key in originals || key in paths) key else "circle"
 }

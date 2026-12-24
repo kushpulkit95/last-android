@@ -1,6 +1,7 @@
 package com.pulkit.last.ui.home
 
 import com.pulkit.last.ui.components.PixelGlyph
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -31,7 +32,9 @@ import java.util.Locale
 
 @Composable
 internal fun Dashboard(
-    activities: List<ActivitySummary> = sampleActivities,
+    activities: List<ActivitySummary>,
+    onNewActivity: () -> Unit = {},
+    onManage: (ActivitySummary) -> Unit = {},
     initiallyGrid: Boolean = true
 ) {
     var grid by rememberSaveable { mutableStateOf(initiallyGrid) }
@@ -56,8 +59,10 @@ internal fun Dashboard(
                     }
                 }
             }
-            items(activities) { ActivityCard(it, compact = !grid) }
-            item(span = { GridItemSpan(maxLineSpan) }) { NewActivityButton() }
+            items(activities, key = { it.id }) { activity ->
+                ActivityCard(activity, compact = !grid, onManage = { onManage(activity) })
+            }
+            item(span = { GridItemSpan(maxLineSpan) }) { NewActivityButton(onNewActivity) }
         }
     }
 }
@@ -121,11 +126,12 @@ private fun LayoutSwitch(grid: Boolean, onLayout: (Boolean) -> Unit) {
 }
 
 @Composable
-private fun NewActivityButton() {
+private fun NewActivityButton(onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 52.dp)
             .border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.medium)
-            .semantics(mergeDescendants = true) { role = Role.Button; disabled() }
+            .clip(MaterialTheme.shapes.medium)
+            .clickable(role = Role.Button, onClick = onClick)
             .padding(ItemGap),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
@@ -138,16 +144,16 @@ private fun NewActivityButton() {
 
 @Preview(name = "Grid light", widthDp = 390, heightDp = 860)
 @Composable
-private fun GridLight() = LASTTheme(false) { Dashboard() }
+private fun GridLight() = LASTTheme(false) { Dashboard(sampleActivities) }
 
 @Preview(name = "Grid dark", widthDp = 390, heightDp = 860)
 @Composable
-private fun GridDark() = LASTTheme(true) { Dashboard() }
+private fun GridDark() = LASTTheme(true) { Dashboard(sampleActivities) }
 
 @Preview(name = "List light", widthDp = 390, heightDp = 860)
 @Composable
-private fun ListLight() = LASTTheme(false) { Dashboard(initiallyGrid = false) }
+private fun ListLight() = LASTTheme(false) { Dashboard(sampleActivities, initiallyGrid = false) }
 
 @Preview(name = "List dark", widthDp = 390, heightDp = 860)
 @Composable
-private fun ListDark() = LASTTheme(true) { Dashboard(initiallyGrid = false) }
+private fun ListDark() = LASTTheme(true) { Dashboard(sampleActivities, initiallyGrid = false) }

@@ -1,10 +1,10 @@
 # Progress
-Updated 2026-12-21.
+Updated 2026-12-24.
 - Approved: name/tagline, product decisions, architecture in principle, visual identity and boards A/B/C.
 - Owner reports Android Studio installed, USB debugging enabled, generated Compose project built and Hello Android launched on Nothing Phone.
 - M0 complete. Independent debug build and unit test passed. Owner confirmed the template launched on a physical phone.
-- M1 complete and accepted by the owner on 2026-12-21. M2 persistence is ready to start on request. M2–M7 have not started.
-- Open decisions include the final app icon, public licence and future dependency versions. Review the proposed schema and automatic backup settings before storing personal data. Production widget work remains in M6.
+- M1 complete and accepted on 2026-12-21. M2 complete and accepted on 2026-12-24. M3 logging is ready to start on request. M3–M7 have not started.
+- Open decisions include the final app icon, public licence and future dependency versions. Production widget work remains in M6.
 
 ## 2026-12-20 — M0 verification
 - Only docs/PROGRESS.md edited. Git main was clean at existing checkpoint 40f4003. README, AGENTS.md, all five docs and three readable PNG boards are tracked.
@@ -40,6 +40,26 @@ Updated 2026-12-21.
 - The owner did not enumerate individual sizes or report separate results for each interaction or lifecycle case. See ARCHITECTURE.md for M6 checks. No instrumented tests ran during closure.
 - `.\gradlew.bat :app:assembleDebug :app:testDebugUnitTest --rerun-tasks` passed in 21s. All 43 tasks executed. Nine JVM tests passed with no failures, errors or skips. Gradle packaged libandroidx.graphics.path.so unstripped as before.
 - Closure updated only PROGRESS.md, DESIGN_SYSTEM.md and ARCHITECTURE.md. Reviewed tracked changes and untracked files on feature/m1-design-system. No unrelated changes, apparent credentials or out-of-scope functionality found. No commit, merge or push.
+
+## 2026-12-21 — M2.1–M2.3
+- On feature/m2-database, added Room 2.8.4 with KSP 2.3.9, schema v1, manual container, repository, lifecycle-aware dashboard and creation sheet. Added categorised icon and palette selection. Sample controls removed. No seeding, dashboard logging, editing UI or widget changes.
+- Updated the manifest and both generations of backup rules. AAPT2 inspection of the debug APK and merged manifest confirmed backup disabled, exclusion rules packaged and no INTERNET or ACCESS_NETWORK_STATE permission. Vendor transfers were not tested.
+- `.\gradlew.bat :app:assembleDebug :app:testDebugUnitTest :app:compileReleaseKotlin` succeeded. 13 JVM tests passed. The exported schema also passed a host SQLite check for reopen, repeated dates, rename, archive, cascade and orphan rejection.
+- `.\gradlew.bat :app:connectedDebugAndroidTest` passed all six tests on the approved Android 17 device. Isolated Room tests covered reactive changes, database reopen, archive/restore, rename and foreign keys. Compose tests covered blank-name feedback, creation, selected icon/colour, interval, never-logged display, disabled quick-log and fixture scrolling. The test runner left LAST. uninstalled. Future device tests should use a dedicated test install to avoid removing local data or widget placement.
+- Manual review remains for both themes, keyboard and rotation, rapid taps, cancellation, save errors and full process restart. No manual approval claimed. M2 remains open.
+
+## 2026-12-21 — M2.4–M2.5
+- Owner reported creation, customisation and dashboard each passed 5/5 on Nothing Phone. Cancel and light/dark appearance passed. Details and logging were deferred. The previously inaccessible interval was not a confirmed persistence defect.
+- Added long-press and icon management in grid/list, shared prefilled editor, Settings archive and restore, and confirmed deletion. No changes to the approved debug widget. Audited schema v1 against the documented model. No pin/manual-order requirement found and no migration needed. See ARCHITECTURE.md for isolation and schema decisions.
+- Debug build, 13 JVM tests, release Kotlin compilation and release manifest processing passed. AAPT2 and merged manifest checks confirmed automatic backup disabled and neither network permission. The exported schema passed a separate SQLite check for indexes, archive, repeat dates and cascading deletion.
+- Verified separate app and runner IDs before installation. All eight isolated instrumentation tests passed on the approved phone via adb shell am instrument. Coverage includes both layouts, long names and scrolling, empty states, edit prefill and removal of interval, cancellation and confirmed deletion, UUID and timestamp stability, history and cascade. The separate restart check read the saved 13-day interval in a fresh process and displayed it in Edit after unlocking the phone.
+- Removed only the two temporary test packages with approval. Confirmed com.pulkit.last remained installed. No normal app installation, data reset, commit, merge or push. Manual verification of the updated normal app, including full restart, remains pending.
+
+## 2026-12-24 — M2 final acceptance
+- The owner completed the physical-device review of Part 2, reported that the implementation works well and accepted M2 overall. No additional individual manual test results were reported.
+- `.\gradlew.bat :app:assembleDebug :app:testDebugUnitTest :app:compileReleaseKotlin --rerun-tasks` passed in 44s. All 52 tasks executed. All 13 JVM tests passed with no errors, failures or skips. No device commands ran during closure.
+- Room schema v1 and the separate com.pulkit.last.isolated instrumentation target remain unchanged. See ARCHITECTURE.md for test isolation and backup exclusions.
+- Reconsider pinning and manual ordering in M5. Unsaved activity drafts may be lost after process death. OEM-specific automatic device transfer remains unverified. Production widgets remain scheduled for M6.
 
 ## Session log template
 Date / milestone / changed files / commands and observed results / device checks / unresolved issues / next action / checkpoint (if approved).
