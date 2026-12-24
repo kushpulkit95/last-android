@@ -2,6 +2,9 @@ package com.pulkit.last.ui.home
 
 import com.pulkit.last.ui.components.PixelGlyph
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -17,17 +20,24 @@ import androidx.compose.ui.unit.dp
 import com.pulkit.last.ui.theme.ItemGap
 
 @Composable
-internal fun ActivityCard(activity: ActivitySummary, compact: Boolean) {
+internal fun ActivityCard(activity: ActivitySummary, compact: Boolean, onManage: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val largeText = LocalDensity.current.fontScale > 1.3f
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth()
+            .pointerInput(activity) { detectTapGestures(onLongPress = { onManage() }) }
+            .semantics {
+                customActions = listOf(CustomAccessibilityAction("Manage activity") {
+                    onManage()
+                    true
+                })
+            },
         shape = MaterialTheme.shapes.large,
         border = BorderStroke(1.dp, colors.outlineVariant)
     ) {
         if (compact && largeText) {
             Column(Modifier.padding(ItemGap)) {
-                ActivityHeading(activity)
+                ActivityHeading(activity, onManage)
                 Row(verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ColorBar(activity)
@@ -45,7 +55,7 @@ internal fun ActivityCard(activity: ActivitySummary, compact: Boolean) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 ColorBar(activity)
-                PixelGlyph(activity.iconKey)
+                ManageIcon(activity, onManage)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     ActivityName(activity.name)
                     WeeklyCount(activity.thisWeek)
@@ -57,7 +67,7 @@ internal fun ActivityCard(activity: ActivitySummary, compact: Boolean) {
             }
         } else {
             Column(Modifier.padding(ItemGap)) {
-                ActivityHeading(activity)
+                ActivityHeading(activity, onManage)
                 Row(
                     Modifier.padding(vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -77,9 +87,18 @@ internal fun ActivityCard(activity: ActivitySummary, compact: Boolean) {
 }
 
 @Composable
-private fun ActivityHeading(activity: ActivitySummary) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+private fun ManageIcon(activity: ActivitySummary, onManage: () -> Unit) {
+    // Compose expands a small clickable glyph to the minimum touch target.
+    Box(Modifier.clickable(role = Role.Button, onClick = onManage)
+        .semantics { contentDescription = "Manage ${activity.name}" }) {
         PixelGlyph(activity.iconKey)
+    }
+}
+
+@Composable
+private fun ActivityHeading(activity: ActivitySummary, onManage: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        ManageIcon(activity, onManage)
         Spacer(Modifier.width(8.dp))
         ActivityName(activity.name)
     }

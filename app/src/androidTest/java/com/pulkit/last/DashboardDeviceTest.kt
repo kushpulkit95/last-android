@@ -1,17 +1,25 @@
 package com.pulkit.last
 
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.runtime.mutableIntStateOf
+import com.pulkit.last.ui.dashboardSamples
+import com.pulkit.last.ui.home.Dashboard
+import com.pulkit.last.ui.theme.LASTTheme
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 
 class DashboardDeviceTest {
-    @get:Rule val ui = createAndroidComposeRule<MainActivity>()
+    @get:Rule val ui = createComposeRule()
+    private val count = mutableIntStateOf(0)
+
+    @Before fun render() {
+        ui.setContent { LASTTheme { Dashboard(dashboardSamples(count.intValue)) } }
+    }
 
     private fun selectSize(size: Int) {
-        ui.onNodeWithText("SETTINGS").performClick()
-        ui.onNodeWithText(size.toString()).performScrollTo().performClick()
-        ui.onNodeWithText("HOME").performClick()
+        ui.runOnIdle { count.intValue = size }
     }
 
     @Test fun emptyAndSingleActivity() {

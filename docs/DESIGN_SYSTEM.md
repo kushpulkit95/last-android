@@ -10,6 +10,11 @@ Home: date, ACTIVITY. heading, grid/list toggle, count/sort, cards, New Activity
 Calendar: HISTORY., month arrows, filter chips, seven-column grid, dots, selected date logs, Add Entry. Details: back/menu, heading, elapsed counter, last date, week/month stats, average interval, optional interval progress, history, Log Now. Create/edit: bottom sheet with name, icon/color selectors, optional interval and save. Settings: grouped rows. Empty/error states consistent.
 Widget: start with single-activity horizontal card inspired by board C; test size, contrast, tap targets and typography on Nothing launcher. Use system font fallback if custom dot-matrix rendering is impractical. No fake live weather or OS branding.
 
+## M2 activity management
+In grid and list, long-press a card or tap its pixel icon to open management. The icon has a named button action and the card offers a Manage activity accessibility action. Leave the rest of the card's short tap for future details and the plus disabled until M3.
+
+Edit reuses the creation sheet, opening the chosen icon category and prefilling the name, colour and interval. Clear the interval to remove it. Settings → Archived Activities lists archived rows with Edit, Restore and Delete via Manage. An empty list explains how to restore. Delete always names the activity, warns that history will be lost and requires Delete permanently. Cancel leaves the activity unchanged.
+
 ## M1.3 appearance and navigation
 Home, Calendar and Settings share a bottom bar and safe drawing insets. A red dot and selected tab semantics identify the current page. Calendar is a placeholder. Settings uses System default, Light or Dark for the whole app, including system bar icon brightness. System default follows Compose system dark mode. The selection survives configuration changes via saved UI state. Durable preferences wait for M5.
 

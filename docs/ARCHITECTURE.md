@@ -4,6 +4,34 @@ One Android app module, Kotlin, Compose Material 3, Navigation Compose, lightwei
 ## Data model (implementation defaults)
 ActivityEntity: id UUID string primary key, name, iconKey, colorKey, preferredIntervalDays nullable positive Int, createdAt epoch millis, archived Boolean. ActivityLogEntity: id UUID string primary key, activityId foreign key cascade delete, occurredAt epoch millis, recordedDate ISO LocalDate, recordedZoneId, note nullable. Index activityId and recordedDate; consider composite index for queries. No unique constraint on activity/date. Use stable IDs for undo, widget bindings and backups. Room schema export and explicit migrations; never destructive fallback.
 
+## M2.1–M2.3 implementation
+Room 2.8.4 uses the Room Gradle plugin and KSP 2.3.9. Keep the exported `app/schemas/com.pulkit.last.data.local.LastDatabase/1.json` with the source. Version 1 of `last.db` starts empty. The activities table uses UUID strings, epoch millisecond creation times, stable lowercase icon and colour keys, nullable positive interval days and an archive flag. The activity_logs table reserves epoch millisecond occurrence time, ISO local date text, zone ID and optional note. Separate indexes cover activityId and recordedDate. The foreign key cascades on deletion. No destructive fallback or production log writes.
+
+LastApplication lazily owns AppContainer, the database and ActivityRepository. Room dispatches suspend writes and Flow queries off the UI thread. The repository validates inputs, assigns UUIDs and uses an injectable clock. Editing leaves identity, creation time and archive status intact. The dashboard observes active rows in creation order with UUID as a tie breaker. HomeViewModel exposes StateFlow collected with lifecycle-runtime-compose 2.11.1. Only previews and tests consume samples. Newly created rows show Never logged and zero weekly entries until M3. The Glance demo remains independent.
+
+The shared create/edit sheet keeps a draft in the activity ViewModel during rotation. Blank interval means disabled. Otherwise require decimal digits representing a positive Int. A save guard prevents concurrent submissions. Failed writes leave the draft open. Unsaved drafts are not persisted across process death. The picker stores keys, with circle and gray as display fallbacks.
+
+Automatic backup is disabled with allowBackup=false. Legacy full-backup rules and API 31+ cloud-backup and device-transfer rules exclude app storage, including databases. Verify the merged manifest and packaged XML when dependencies change. [Android backup behaviour](https://developer.android.com/identity/data/autobackup) varies by manufacturer for device transfer on Android 12 and later. The configuration cannot guarantee every vendor transfer path. Manual JSON remains M5.
+
+## M2.4–M2.5 management and schema audit
+HomeViewModel observes active and archived rows separately. The selected activity UUID identifies the edit target. A field update preserves createdAt, archived status and log relationships. Archive and restore change only archived. A guarded confirmation step precedes the repository delete and SQLite cascade. Failed actions keep the menu or draft available for retry.
+
+The exported v1 schema matches the documented data model. Neither the tracked requirements nor their Git history specify isPinned or sortOrder. The planned name, recency and elapsed sorts derive from activity names and occurrences. The sort preference belongs in M5 preferences. Pinning or manual ordering would require a separate decision and a non-destructive migration if persisted. No version change or migration for M2.5.
+
+The log ID and parent ID are text, with a primary key on ID and a cascading foreign key to activities. UUID generation and valid ISO dates and zone IDs are application contracts. SQLite does not enforce their format. The two non-unique indexes support activity and calendar queries including multiple logs on one date. Evaluate a composite index against M3/M4 query plans. Epoch milliseconds, recorded local date and zone support sorting and calendar counts. Stable IDs support later backup references and widget bindings. Validate IDs, dates and references during import.
+
+## Safe Android testing
+The previous connected debug run targeted the owner's app ID. Android's test APK installer supports [post-test removal](https://android.googlesource.com/platform/tools/base/+/5a9555cf396297f4bfb54a0df80e8c600cef6ec4/utp/android-test-plugin-host-apk-installer-proto/src/main/proto/android_apk_installer_config.proto). Cleanup is consistent with the observed uninstall. Using a temporary database alone cannot protect an installation.
+
+1. Prefer a disposable emulator. Otherwise connect only one approved, unlocked test device. Use the isolated build type for instrumentation. Debug and release keep com.pulkit.last. Never run an older branch's connectedDebugAndroidTest on a personal installation.
+2. Build with `.\gradlew.bat :app:assembleIsolated :app:assembleIsolatedAndroidTest`. Check the APK manifests with AAPT2 before installation. Expect com.pulkit.last.isolated and com.pulkit.last.isolated.test targeting only com.pulkit.last.isolated, with no shared UID. Reserve both packages for disposable fixtures. The isolated variant excludes the debug widget.
+3. Run `.\gradlew.bat :app:connectedIsolatedAndroidTest` for the suite. The runner may remove the test installation. Tests use in-memory Room, a random test file or the isolated app's own sandbox. Never clear, uninstall or point tests at com.pulkit.last. JVM tests remain available via `:app:testDebugUnitTest`.
+4. To check separate processes, install both verified isolated APKs on a fresh test target. Run the following twice, replacing PHASE with write then read without reinstalling between runs. The default suite instead recreates the activity. If the read phase is interrupted, retry read without writing a second fixture.
+
+```powershell
+adb shell am instrument -w -e class com.pulkit.last.RestartDeviceTest -e restart PHASE com.pulkit.last.isolated.test/androidx.test.runner.AndroidJUnitRunner
+```
+
 ## Time semantics
 Store occurrence instant and original local calendar date/zone; backdated entries use chosen local date/time and zone. Reject future dates/instants; handle DST safely. Today uses device local date. Elapsed days = calendar-day difference (clamp negative after timezone travel); never logged has no numeric value. Week Monday–Sunday; month calendar month. Counts include every log. Average interval = mean of gaps between sorted distinct recorded dates, unavailable for fewer than two dates. Preferred interval measured from latest recorded date; due at equality, overdue beyond, no status if never logged or interval absent. Inject Clock/zone for deterministic tests. Refresh app on resume/date changes; widget refresh best effort.
 

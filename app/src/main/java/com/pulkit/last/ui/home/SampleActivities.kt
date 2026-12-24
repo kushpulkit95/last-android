@@ -7,7 +7,9 @@ internal data class ActivitySummary(
     val iconKey: String,
     val color: ActivityColor,
     val daysAgo: Int?,
-    val thisWeek: Int
+    val thisWeek: Int,
+    val id: String = name,
+    val preferredIntervalDays: Int? = null
 )
 
 internal val sampleActivities = listOf(
