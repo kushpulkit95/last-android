@@ -6,7 +6,7 @@ internal data class ActivitySummary(
     val name: String,
     val iconKey: String,
     val color: ActivityColor,
-    val daysAgo: Int?,
+    val daysAgo: Long?,
     val thisWeek: Int,
     val id: String = name,
     val preferredIntervalDays: Int? = null

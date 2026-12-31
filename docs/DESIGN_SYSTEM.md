@@ -11,7 +11,9 @@ Calendar: HISTORY., month arrows, filter chips, seven-column grid, dots, selecte
 Widget: start with single-activity horizontal card inspired by board C; test size, contrast, tap targets and typography on Nothing launcher. Use system font fallback if custom dot-matrix rendering is impractical. No fake live weather or OS branding.
 
 ## M2 activity management
-In grid and list, long-press a card or tap its pixel icon to open management. The icon has a named button action and the card offers a Manage activity accessibility action. Leave the rest of the card's short tap for future details and the plus disabled until M3.
+In grid and list, long-press a card or tap its pixel icon to open management. The icon has a named button action and the card offers a Manage activity accessibility action. Leave the rest of the card's short tap for future details. The grid and list plus uses a 38 dp onSurface tile inside the original 48 dp target. Dark mode pairs #F5F5F5 with a #141414 glyph. Light mode pairs #111111 with white. Preserve red accents elsewhere and retain activity colours. Apply this monochrome treatment to M6 production widgets while leaving the debug simulation unchanged.
+
+Tap once to log now. Long-press the plus or select Log activity from management for a sheet with date, device-format time, zone, Today, Yesterday and optional multiline note. History opens a scrollable list with entry editing and confirmed deletion. Reuse this list in M4. The confirmation snackbar offers Undo above the navigation bar.
 
 Edit reuses the creation sheet, opening the chosen icon category and prefilling the name, colour and interval. Clear the interval to remove it. Settings → Archived Activities lists archived rows with Edit, Restore and Delete via Manage. An empty list explains how to restore. Delete always names the activity, warns that history will be lost and requires Delete permanently. Cancel leaves the activity unchanged.
 
@@ -29,3 +31,15 @@ The owner approved the Doto counter but found the first Nothing Phone prototype 
 Compact (default, about 2×2) stacks the name, counter/action row and demo frequency. Slim (about 4×1) uses a single horizontal row with frequency under the name. Expanded (about 4×2) separates weekly frequency with a single-line THIS WEEK label. The narrow one-row fallback retains the name, elapsed days and plus. All prototype layouts retain DEMO.
 
 The owner confirmed that all tested dimensions resized correctly on the Nothing Phone and that #1B1B1B matched the surrounding widgets. Preserve this visual baseline for M6. Actual cell sizes depend on the launcher.
+
+## M3 history refinement (visual design approved)
+The fixed sheet header uses the activity colour only on its pixel icon, a two-line Doto name, a 48 dp close button and HISTORY. opposite the total. Show 01 LOG or plural LOGS with at least two digits. The daily heading is an opaque sticky surface with a fixed-width, font-scaled inverted weekday badge, DD MMM YYYY and individual count. A shared monochrome tile has rounded outer corners and inset dividers. Use sans-serif times and secondary notes. Show more appears only after three lines overflow. Use monochrome options and reserve red for destructive actions.
+
+Short histories fit content. The 48 dp handle is the intended resize control for longer histories. Inconsistent resizing is tracked as TD-001 for M7. Tap or drag up/down to switch height in 200 ms. List scrolling ends at the list boundary. Keep the grouped sticky date styling, note animation and keyed row motion. Close with X, Back or a tap outside.
+
+The calendar retains its manual pencil toggle.
+
+## M3 time picker - Design B (approved)
+SET TIME uses sans-serif and a monochrome pixel clock. One subtly elevated rounded module contains the Doto hour, colon and minute with centred muted HOUR and MINUTE labels. A short foreground underline marks focus. Show two digits initially and pad a single digit on blur so typing and cursor movement remain natural.
+
+Follow Android's clock preference. In 12-hour mode use an inverted selected AM/PM segment, stacked vertically beside the numbers or horizontally below when width or font scale requires it. In 24-hour mode centre the numbers without period controls. Keep the keyboard-only interaction, text Cancel and filled monochrome Confirm. No separate clock preference.

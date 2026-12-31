@@ -35,7 +35,10 @@ internal fun Dashboard(
     activities: List<ActivitySummary>,
     onNewActivity: () -> Unit = {},
     onManage: (ActivitySummary) -> Unit = {},
-    initiallyGrid: Boolean = true
+    initiallyGrid: Boolean = true,
+    today: LocalDate = LocalDate.now(),
+    onLog: (ActivitySummary) -> Unit = {},
+    onCustomLog: (ActivitySummary) -> Unit = {}
 ) {
     var grid by rememberSaveable { mutableStateOf(initiallyGrid) }
     val largeText = LocalDensity.current.fontScale > 1.3f
@@ -48,7 +51,7 @@ internal fun Dashboard(
             verticalArrangement = Arrangement.spacedBy(ItemGap)
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
-                DashboardHeader(activities.size, grid) { grid = it }
+                DashboardHeader(activities.size, grid, today) { grid = it }
             }
             if (activities.isEmpty()) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
@@ -60,7 +63,8 @@ internal fun Dashboard(
                 }
             }
             items(activities, key = { it.id }) { activity ->
-                ActivityCard(activity, compact = !grid, onManage = { onManage(activity) })
+                ActivityCard(activity, compact = !grid, onManage = { onManage(activity) },
+                    onLog = { onLog(activity) }, onCustomLog = { onCustomLog(activity) })
             }
             item(span = { GridItemSpan(maxLineSpan) }) { NewActivityButton(onNewActivity) }
         }
@@ -68,10 +72,10 @@ internal fun Dashboard(
 }
 
 @Composable
-private fun DashboardHeader(count: Int, grid: Boolean, onLayout: (Boolean) -> Unit) {
+private fun DashboardHeader(count: Int, grid: Boolean, today: LocalDate, onLayout: (Boolean) -> Unit) {
     val colors = MaterialTheme.colorScheme
     val type = MaterialTheme.typography
-    val date = LocalDate.now().format(DateTimeFormatter.ofPattern("EEE, dd MMM", Locale.ENGLISH))
+    val date = today.format(DateTimeFormatter.ofPattern("EEE, dd MMM", Locale.ENGLISH))
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         FlowRow(
             Modifier.fillMaxWidth(),

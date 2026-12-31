@@ -3,14 +3,18 @@ package com.pulkit.last.ui.home
 import com.pulkit.last.ui.components.PixelGlyph
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -20,7 +24,7 @@ import androidx.compose.ui.unit.dp
 import com.pulkit.last.ui.theme.ItemGap
 
 @Composable
-internal fun ActivityCard(activity: ActivitySummary, compact: Boolean, onManage: () -> Unit) {
+internal fun ActivityCard(activity: ActivitySummary, compact: Boolean, onManage: () -> Unit, onLog: () -> Unit, onCustomLog: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val largeText = LocalDensity.current.fontScale > 1.3f
     Surface(
@@ -45,7 +49,7 @@ internal fun ActivityCard(activity: ActivitySummary, compact: Boolean, onManage:
                         ElapsedCounter(activity.daysAgo, compact = true)
                         WeeklyCount(activity.thisWeek)
                     }
-                    QuickLogButton(activity.name)
+                    QuickLogButton(activity.name, onLog, onCustomLog)
                 }
             }
         } else if (compact) {
@@ -63,7 +67,7 @@ internal fun ActivityCard(activity: ActivitySummary, compact: Boolean, onManage:
                 Box(Modifier.widthIn(max = 84.dp)) {
                     ElapsedCounter(activity.daysAgo, compact = true)
                 }
-                QuickLogButton(activity.name)
+                QuickLogButton(activity.name, onLog, onCustomLog)
             }
         } else {
             Column(Modifier.padding(ItemGap)) {
@@ -79,7 +83,7 @@ internal fun ActivityCard(activity: ActivitySummary, compact: Boolean, onManage:
                 HorizontalDivider(color = colors.outlineVariant)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.weight(1f)) { WeeklyCount(activity.thisWeek) }
-                    QuickLogButton(activity.name)
+                    QuickLogButton(activity.name, onLog, onCustomLog)
                 }
             }
         }
@@ -127,43 +131,49 @@ private fun WeeklyCount(count: Int) {
 }
 
 @Composable
-private fun ElapsedCounter(days: Int?, compact: Boolean) {
+private fun ElapsedCounter(days: Long?, compact: Boolean) {
     val label = when (days) {
         null -> "Never logged"
-        0 -> "Today"
-        1 -> "Day ago"
+        0L -> "Today"
+        1L -> "Day ago"
         else -> "Days ago"
     }
     Column(
         Modifier.clearAndSetSemantics {
-            contentDescription = if (days == null || days == 0) label else "$days $label"
+            contentDescription = if (days == null || days == 0L) label else "$days $label"
         },
         horizontalAlignment = if (compact) Alignment.CenterHorizontally else Alignment.Start
     ) {
         Text(
             days?.toString()?.padStart(2, '0') ?: "--",
             style = if (compact) MaterialTheme.typography.headlineLarge
-                else MaterialTheme.typography.displayMedium
+                else MaterialTheme.typography.displayMedium,
+            maxLines = 1,
+            autoSize = TextAutoSize.StepBased(minFontSize = 10.sp,
+                maxFontSize = if (compact) 32.sp else 42.sp)
         )
         Text(
             label.uppercase(),
             style = MaterialTheme.typography.labelMedium,
-            color = if (days == 0) MaterialTheme.colorScheme.primary
+            color = if (days == 0L) MaterialTheme.colorScheme.primary
                 else MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
 
 @Composable
-private fun QuickLogButton(name: String) {
+private fun QuickLogButton(name: String, onLog: () -> Unit, onCustomLog: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
     Box(
-        Modifier.size(48.dp).semantics {
-            role = Role.Button
-            contentDescription = "Quick log $name"
-            disabled()
-        }.padding(5.dp).border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.small),
+        Modifier.size(48.dp).clip(MaterialTheme.shapes.medium)
+            .combinedClickable(role = Role.Button, onClick = onLog,
+                onLongClickLabel = "Log with date, time and note", onLongClick = onCustomLog)
+            .semantics { contentDescription = "Quick log $name" }
+            .padding(5.dp).background(colors.onSurface, MaterialTheme.shapes.small),
         contentAlignment = Alignment.Center
     ) {
-        PixelGlyph("plus")
+        CompositionLocalProvider(LocalContentColor provides colors.surface) {
+            PixelGlyph("plus")
+        }
     }
 }

@@ -37,6 +37,14 @@ internal fun ManagementMenu(menu: Management, model: HomeViewModel) {
                     Text(menu.activity.name, maxLines = 3, overflow = TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.titleMedium)
                 } else {
+                    if (!menu.archived) MenuAction("Log activity", !menu.busy, {
+                        model.dismissMenu()
+                        model.logs.open(menu.activity)
+                    })
+                    MenuAction("History", !menu.busy, {
+                        model.dismissMenu()
+                        model.logs.history(menu.activity)
+                    })
                     MenuAction("Edit", !menu.busy, model::edit)
                     MenuAction(if (menu.archived) "Restore" else "Archive", !menu.busy, model::toggleArchive)
                     MenuAction("Delete", !menu.busy, model::requestDelete, destructive = true)
