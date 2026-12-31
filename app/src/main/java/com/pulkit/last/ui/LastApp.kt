@@ -84,14 +84,12 @@ internal fun LastApp(model: HomeViewModel, appearance: Appearance, onAppearance:
                                     Button(onClick = model::retry) { Text("Retry") }
                                 }
                                 activities == null -> CircularProgressIndicator(Modifier.align(Alignment.Center))
-                                else -> Dashboard(activities, onNewActivity = model::open,
+                                else -> Dashboard(activities, host = host, onNewActivity = model::open,
                                     onManage = { model.manage(it, false) }, today = today, onLog = model::quickLog,
                                     onCustomLog = model.logs::open)
                             }
                         }
-                        Tab.Calendar -> Page("CALENDAR.") {
-                            Text("Calendar preview only. History is coming later.")
-                        }
+                        Tab.Calendar -> com.pulkit.last.ui.calendar.CalendarScreen(model.calendar, model.logs, host)
                         Tab.Settings -> if (showArchive) {
                             ArchivedActivities(model) { showArchive = false }
                         } else Page("SETTINGS.") {
@@ -121,7 +119,7 @@ internal fun LastApp(model: HomeViewModel, appearance: Appearance, onAppearance:
                         }
                     }
                 }
-                SnackbarHost(host, Modifier.align(Alignment.BottomCenter))
+                if (tab == Tab.Settings) SnackbarHost(host, Modifier.align(Alignment.BottomCenter))
             }
             BottomTabs(tab) {
                 showArchive = false

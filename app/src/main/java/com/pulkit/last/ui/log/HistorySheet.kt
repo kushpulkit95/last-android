@@ -84,14 +84,27 @@ internal fun HistorySheet(activity: ActivitySummary, controller: LogController) 
     val entry = pending ?: detailsId?.let { id ->
         days.orEmpty().asSequence().flatMap { it.entries }.firstOrNull { it.id == id }
     } ?: return
+    EntryDialog(activity.name, entry, use24, controller) { detailsId = null }
+}
+
+@Composable
+internal fun EntryDialog(
+    name: String,
+    entry: com.pulkit.last.data.local.ActivityLogEntity,
+    use24: Boolean,
+    controller: LogController,
+    closeDetails: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    val pending = controller.deleting
     fun dismiss() {
-        if (pending != null) controller.dismiss() else detailsId = null
+        if (pending != null) controller.dismiss() else closeDetails()
     }
     AlertDialog(onDismissRequest = ::dismiss, containerColor = colors.surface,
         title = { Text(if (pending == null) "Entry details" else "Delete this log?") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(ItemGap)) {
-                Text(activity.name, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(name, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(entry.historyTime(use24, details = true))
                 entry.note?.let { Text(it) }
                 if (pending != null) {

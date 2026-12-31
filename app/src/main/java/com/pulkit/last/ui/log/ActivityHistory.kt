@@ -85,7 +85,7 @@ private fun DateHeading(day: HistoryDay) {
 }
 
 @Composable
-private fun Note(note: String) {
+internal fun Note(note: String) {
     var expanded by rememberSaveable(note) { mutableStateOf(false) }
     var overflows by remember(note) { mutableStateOf(false) }
     Column(Modifier.animateContentSize(tween(180))) {
@@ -101,7 +101,7 @@ private fun Note(note: String) {
 }
 
 @Composable
-private fun EntryMenu(label: String, edit: () -> Unit, details: () -> Unit, delete: () -> Unit) {
+internal fun EntryMenu(label: String, edit: () -> Unit, details: () -> Unit, delete: () -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton({ open = true }, Modifier.size(48.dp).semantics { contentDescription = "Log options, $label" }) {

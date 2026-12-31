@@ -1,7 +1,8 @@
 package com.pulkit.last.ui.home
 
 import com.pulkit.last.ui.components.PixelGlyph
-import androidx.compose.foundation.clickable
+import com.pulkit.last.ui.components.FloatingPillLayout
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -11,7 +12,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -25,7 +25,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.pulkit.last.ui.theme.ItemGap
 import com.pulkit.last.ui.theme.LASTTheme
-import com.pulkit.last.ui.theme.ScreenPadding
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -38,15 +37,16 @@ internal fun Dashboard(
     initiallyGrid: Boolean = true,
     today: LocalDate = LocalDate.now(),
     onLog: (ActivitySummary) -> Unit = {},
-    onCustomLog: (ActivitySummary) -> Unit = {}
+    onCustomLog: (ActivitySummary) -> Unit = {},
+    host: SnackbarHostState = remember { SnackbarHostState() }
 ) {
     var grid by rememberSaveable { mutableStateOf(initiallyGrid) }
     val largeText = LocalDensity.current.fontScale > 1.3f
-    Surface(color = MaterialTheme.colorScheme.background) {
+    FloatingPillLayout("New Activity", host, onNewActivity, outlined = true) { padding ->
         LazyVerticalGrid(
             columns = GridCells.Fixed(if (grid && !largeText) 2 else 1),
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(ScreenPadding),
+            contentPadding = padding,
             horizontalArrangement = Arrangement.spacedBy(ItemGap),
             verticalArrangement = Arrangement.spacedBy(ItemGap)
         ) {
@@ -66,7 +66,6 @@ internal fun Dashboard(
                 ActivityCard(activity, compact = !grid, onManage = { onManage(activity) },
                     onLog = { onLog(activity) }, onCustomLog = { onCustomLog(activity) })
             }
-            item(span = { GridItemSpan(maxLineSpan) }) { NewActivityButton(onNewActivity) }
         }
     }
 }
@@ -126,23 +125,6 @@ private fun LayoutSwitch(grid: Boolean, onLayout: (Boolean) -> Unit) {
                 PixelGlyph(if (isGrid) "grid" else "list")
             }
         }
-    }
-}
-
-@Composable
-private fun NewActivityButton(onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 52.dp)
-            .border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.medium)
-            .clip(MaterialTheme.shapes.medium)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(ItemGap),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        PixelGlyph("plus")
-        Spacer(Modifier.width(ItemGap))
-        Text("NEW ACTIVITY", style = MaterialTheme.typography.titleSmall)
     }
 }
 

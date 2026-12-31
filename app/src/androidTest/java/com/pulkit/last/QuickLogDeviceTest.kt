@@ -364,4 +364,24 @@ class QuickLogDeviceTest {
         ui.onNodeWithText("Cancel").performScrollTo().performClick()
         assertEquals(original, runBlocking { repo.observeLogs(id).first().single() })
     }
+
+    @Test fun floatingCreationActionClearsUndoAndOpensSheetAfterScroll() {
+        val names = List(30) { "Book $it" }
+        show(*names.toTypedArray())
+        val action = ui.onNodeWithText("New Activity")
+        ui.onNode(hasScrollToIndexAction()).performScrollToIndex(names.size)
+        val last = model.home.value.activities!!.last().name
+        val plus = ui.onNodeWithContentDescription("Quick log $last")
+        val top = action.assertIsDisplayed().fetchSemanticsNode().boundsInRoot.top
+        assertTrue(plus.assertIsDisplayed().fetchSemanticsNode().boundsInRoot.bottom < top)
+        plus.performClick()
+        awaitCount(last, 1)
+        val undo = ui.onNodeWithText("Undo").assertIsDisplayed()
+        assertTrue(undo.fetchSemanticsNode().boundsInRoot.bottom < top)
+        undo.performClick()
+        awaitCount(last, 0)
+        action.performClick()
+        ui.waitUntil(10000) { model.form.value != null }
+        ui.onAllNodes(hasSetTextAction())[0].assertIsDisplayed()
+    }
 }

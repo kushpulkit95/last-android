@@ -3,7 +3,7 @@ Updated 2026-12-31.
 - Approved: name/tagline, product decisions, architecture in principle, visual identity and boards A/B/C.
 - Owner reports Android Studio installed, USB debugging enabled, generated Compose project built and Hello Android launched on Nothing Phone.
 - M0 complete. Independent debug build and unit test passed. Owner confirmed the template launched on a physical phone.
-- M1 complete and accepted on 2026-12-21. M2 complete and accepted on 2026-12-24. M3 complete and accepted on 2026-12-31 with TD-001 deferred to M7. M4 is next and has not started.
+- M1 complete and accepted on 2026-12-21. M2 complete and accepted on 2026-12-24. M3 complete and accepted on 2026-12-31 with TD-001 deferred to M7. M4.1 passed 28/28 owner checks. Calendar F1 passed 8/8 owner checks. Home Option B awaits device acceptance. M4.2 and M4.3 pending.
 - Open decisions include the final app icon, public licence and future dependency versions. Production widget work remains in M6.
 
 ## 2026-12-20 — M0 verification
@@ -101,6 +101,23 @@ Updated 2026-12-31.
 - TD-001 remains open for M7. Ordinary history scrolling and sticky headings work. Handle-controlled expansion and collapse are inconsistent on the phone. No fix attempted during closure.
 - Final Gradle rerun passed :app:assembleDebug, :app:testDebugUnitTest (26/26) and :app:compileReleaseKotlin. Latest isolated device run passed 26/26 before closure. Room v1, backup exclusions and offline permissions verified. No normal phone installation or data operations during closure.
 - Next milestone is M4 Calendar and details. Implementation has not started.
+
+## 2026-12-31 - M4.1 calendar implemented, pending review
+- Verified M3 merge fb06b97 on main, origin/main and remote before branching to feature/m4-calendar. Baseline 26 JVM tests passed.
+- Added monthly navigation and indicators, UUID filters with optional archives, individual daily timeline and selected-date logging. Shared M3 edit, details, confirmed deletion and Undo. No schema, dependency, picker or widget changes.
+- Gradle :app:assembleDebug :app:testDebugUnitTest :app:compileReleaseKotlin and isolated APK builds passed. 30 JVM tests (26 existing, 4 new) and 31 isolated device tests (26 existing, 5 new) passed. Checked leap-day navigation, swipe clamping, tab state, filters, archived edit/delete, hidden insertion and Undo, original dates and empty states.
+- Verified isolated target, debug APK and merged debug/release manifests. No network permissions. Automatic backup disabled with database exclusions. Removed only the two approved temporary packages and confirmed the normal app remained installed.
+- Owner review pending for layout, themes, large fonts, landscape, scrolling, accessibility and live rollover. TD-001 remains deferred to M7. No M4.2 or M4.3 work and no commit.
+
+## 2026-12-31 - M4.1 Calendar Add Log placement
+- Owner passed all 28 original Calendar checks. Implemented Design F1 in CalendarScreen and LastApp. One centred floating pill stays above navigation while the list scrolls. Snackbars appear above it. Future dates hide the action.
+- Gradle :app:assembleDebug :app:testDebugUnitTest :app:compileReleaseKotlin and isolated APK builds passed. 30 JVM and 32 isolated device tests passed. CalendarDeviceTest covers fixed position across a theme change and 40 entries, last-row clearance, empty dates, future visibility, filtered logging, date prefill and Undo. Removed both approved temporary packages and verified the normal app remained installed.
+- F1 awaits visual feedback. TD-001 deferred to M7. M4.2 and M4.3 pending.
+
+## 2026-12-31 - Home New Activity Option B
+- Owner accepted Calendar F1 (8/8). Extracted FloatingPillLayout with filled Calendar Add Log and outlined Home New Activity. Grid, list and empty state use the same single creation action. Padding allows the last card to scroll clear of the pill and snackbar.
+- Post-F1 baseline 30 JVM and 32 isolated tests. Final :app:assembleDebug, :app:testDebugUnitTest and :app:compileReleaseKotlin passed. 30 JVM and 33 isolated device tests passed including new long-dashboard quick log, Undo and creation sheet coverage. Calendar F1 regression passed.
+- Room v1, offline permissions and backup exclusions unchanged. Removed both approved isolated packages and verified normal app remained installed. Home visual acceptance pending. M4.2 and M4.3 pending. TD-001 deferred to M7.
 
 ## Session log template
 Date / milestone / changed files / commands and observed results / device checks / unresolved issues / next action / checkpoint (if approved).
