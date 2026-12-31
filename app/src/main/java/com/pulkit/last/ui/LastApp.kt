@@ -1,6 +1,13 @@
 package com.pulkit.last.ui
 
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import androidx.activity.compose.BackHandler
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -25,6 +32,7 @@ import com.pulkit.last.Appearance
 import com.pulkit.last.ui.components.PixelGlyph
 import com.pulkit.last.ui.home.Dashboard
 import com.pulkit.last.ui.home.HomeViewModel
+import com.pulkit.last.ui.log.LogSheets
 import com.pulkit.last.ui.activity.ActivityEditorSheet
 import com.pulkit.last.ui.activity.ArchivedActivities
 import com.pulkit.last.ui.activity.ManagementMenu
@@ -42,7 +50,20 @@ internal fun LastApp(model: HomeViewModel, appearance: Appearance, onAppearance:
     val menu by model.management.collectAsStateWithLifecycle()
     var showArchive by rememberSaveable { mutableStateOf(false) }
     form?.let { ActivityEditorSheet(it, model::change, model::cancel, model::save) }
+    LogSheets(model.logs)
     menu?.let { ManagementMenu(it, model) }
+    val host = remember { SnackbarHostState() }
+    val notice by model.logNotice.collectAsStateWithLifecycle()
+    LaunchedEffect(notice) {
+        val shown = notice ?: return@LaunchedEffect
+        val result = host.showSnackbar(
+            message = shown.message,
+            actionLabel = if (shown.logId != null) "Undo" else null,
+            duration = SnackbarDuration.Short
+        )
+        model.finishNotice(shown, undo = result == SnackbarResult.ActionPerformed)
+    }
+    RefreshCalendarDate(model)
     val states = rememberSaveableStateHolder()
     BackHandler(tab != Tab.Home) {
         if (showArchive) showArchive = false else tab = Tab.Home
@@ -55,6 +76,7 @@ internal fun LastApp(model: HomeViewModel, appearance: Appearance, onAppearance:
                     when (tab) {
                         Tab.Home -> {
                             val state by model.home.collectAsStateWithLifecycle()
+                            val today by model.today.collectAsStateWithLifecycle()
                             val activities = state.activities
                             when {
                                 state.loadFailed -> Page("ACTIVITY.") {
@@ -63,7 +85,8 @@ internal fun LastApp(model: HomeViewModel, appearance: Appearance, onAppearance:
                                 }
                                 activities == null -> CircularProgressIndicator(Modifier.align(Alignment.Center))
                                 else -> Dashboard(activities, onNewActivity = model::open,
-                                    onManage = { model.manage(it, false) })
+                                    onManage = { model.manage(it, false) }, today = today, onLog = model::quickLog,
+                                    onCustomLog = model.logs::open)
                             }
                         }
                         Tab.Calendar -> Page("CALENDAR.") {
@@ -98,6 +121,7 @@ internal fun LastApp(model: HomeViewModel, appearance: Appearance, onAppearance:
                         }
                     }
                 }
+                SnackbarHost(host, Modifier.align(Alignment.BottomCenter))
             }
             BottomTabs(tab) {
                 showArchive = false
@@ -140,5 +164,23 @@ private fun BottomTabs(current: Tab, select: (Tab) -> Unit) {
                 ))
             }
         }
+    }
+}
+
+@Composable
+private fun RefreshCalendarDate(model: HomeViewModel) {
+    val context = LocalContext.current
+    LifecycleResumeEffect(model) {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) = model.refreshDate()
+        }
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_DATE_CHANGED)
+            addAction(Intent.ACTION_TIME_CHANGED)
+            addAction(Intent.ACTION_TIMEZONE_CHANGED)
+        }
+        ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        model.refreshDate()
+        onPauseOrDispose { context.unregisterReceiver(receiver) }
     }
 }

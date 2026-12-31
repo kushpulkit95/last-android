@@ -1,9 +1,9 @@
 # Progress
-Updated 2026-12-24.
+Updated 2026-12-31.
 - Approved: name/tagline, product decisions, architecture in principle, visual identity and boards A/B/C.
 - Owner reports Android Studio installed, USB debugging enabled, generated Compose project built and Hello Android launched on Nothing Phone.
 - M0 complete. Independent debug build and unit test passed. Owner confirmed the template launched on a physical phone.
-- M1 complete and accepted on 2026-12-21. M2 complete and accepted on 2026-12-24. M3 logging is ready to start on request. M3–M7 have not started.
+- M1 complete and accepted on 2026-12-21. M2 complete and accepted on 2026-12-24. M3 complete and accepted on 2026-12-31 with TD-001 deferred to M7. M4 is next and has not started.
 - Open decisions include the final app icon, public licence and future dependency versions. Production widget work remains in M6.
 
 ## 2026-12-20 — M0 verification
@@ -60,6 +60,47 @@ Updated 2026-12-24.
 - `.\gradlew.bat :app:assembleDebug :app:testDebugUnitTest :app:compileReleaseKotlin --rerun-tasks` passed in 44s. All 52 tasks executed. All 13 JVM tests passed with no errors, failures or skips. No device commands ran during closure.
 - Room schema v1 and the separate com.pulkit.last.isolated instrumentation target remain unchanged. See ARCHITECTURE.md for test isolation and backup exclusions.
 - Reconsider pinning and manual ordering in M5. Unsaved activity drafts may be lost after process death. OEM-specific automatic device transfer remains unverified. Production widgets remain scheduled for M6.
+
+## 2026-12-24 — M3 Part 1
+- Added transactional quick logging, exact-ID Undo, grouped daily Room queries, calendar statistics and date refresh. Dashboard buttons retain their size and position and now use the red accent. The latest completed result replaces the previous snackbar. No schema, dependency, backup, widget or management workflow changes.
+- Gradle tasks `:app:assembleDebug`, `:app:testDebugUnitTest`, `:app:compileReleaseKotlin`, `:app:processReleaseMainManifest`, `:app:assembleIsolated` and `:app:assembleIsolatedAndroidTest` passed. 19 JVM tests passed. Debug APK and merged debug/release manifests retain backup exclusions and neither network permission.
+- Verified isolated package identities. All 16 device tests passed via adb instrumentation, including rapid writes, exact deletion, error and stale actions, both layouts, a four-digit counter and archive/restore. Separate write and read instrumentation processes verified log persistence. Removed only the two temporary packages with approval and confirmed the normal installation remained present.
+- Date boundaries and zone changes were tested with deterministic inputs. Live overnight rollover, changing the phone clock or zone, screen reader use and owner acceptance remain unverified. No Part 2 work, commit, merge or push.
+
+## 2026-12-24 - M3 Part 2
+- Owner accepted Part 1 functionality on Nothing Phone. Quick logging 6/6, Undo 4/4, persistence 3/3 and UX 4/5. Only requested change was the button colour.
+- Added adaptive monochrome dashboard plus, long-press and menu custom logging, date/time and note validation, reactive history, edit and confirmed single-entry deletion. Existing Undo and statistics are shared. No schema, dependency or debug widget changes.
+- Gradle :app:assembleDebug :app:testDebugUnitTest :app:compileReleaseKotlin :app:assembleIsolated :app:assembleIsolatedAndroidTest :app:processReleaseMainManifest passed. All 21 JVM tests passed after fixing missing offset validation during repeated hours.
+- Verified isolated APK and runner target before installation. All 20 isolated tests passed including gesture separation, theme and layout pixel checks, history, duplicate submission, deletion, archive/restore and statistics. Separate write/read processes recovered the custom date and note. Removed both temporary packages with approval and confirmed com.pulkit.last remained installed.
+- Debug APK and merged debug/release manifests retain backup exclusions and no network permissions. Device transfer enforcement by OEMs remains unverified.
+- Pending owner review of both themes, picker ergonomics, custom Undo, note edits, deletion and restart. DST cases were tested with fixed dates. Live travel and screen reader checks remain open. No M4 work or Git checkpoint.
+
+## 2026-12-31 - M3 history refinement
+- Owner reported 23/23 device acceptance checks passed and approved monochrome logging. Functionality accepted, earlier history appearance rejected.
+- Replaced flat rows with recorded-date groups, sticky headers, adaptive sheet, local clock display, expandable notes, overflow actions and entry details. Preserved editing, confirmed UUID deletion and Room v1.
+- Gradle :app:assembleDebug :app:testDebugUnitTest :app:compileReleaseKotlin :app:assembleIsolated :app:assembleIsolatedAndroidTest :app:processReleaseMainManifest succeeded. All 24 JVM tests passed. Debug APK and both merged manifests retain disabled backup and no network permissions. Database exclusions remain packaged. Verified isolated application and runner identities.
+- After an initial screen lock interrupted a snackbar test, the full isolated suite passed 22/22, including both new history cases (large name, 102 entries, 140% font scale, theme switch, sheet expansion, sticky dates, same-minute actions and notes). Removed only the two approved temporary packages and verified the normal installation remained present.
+- Physical review still needed for sheet spacing and drag behaviour, motion, insets, contrast and readability in both themes. M3 remains open. No M4 work or Git checkpoint.
+
+## 2026-12-31 - M3 final interaction refinement
+- Owner approved history visuals. Aesthetics 5/5, interactions 3/5, final checks 5/5 (13/15). Reported list versus sheet motion, sticky header inconsistency, date flicker and time input issues.
+- Reproduced a list swipe moving the header from 1504 to 306 px on a 12-entry history. Disabled sheet-wide gestures and added a tap/drag handle. Kept existing date groups and sticky headers. Isolated Material date modes and added a monochrome keyboard-only time dialog following Android clock settings.
+- Gradle :app:assembleDebug :app:testDebugUnitTest :app:compileReleaseKotlin :app:assembleIsolated :app:assembleIsolatedAndroidTest :app:processReleaseMainManifest passed. 26 JVM and 26 isolated tests passed including boundary swipes, sticky dates, handle resizing, picker cancellation, repeated date switches, manual leap day, invalid input and both time modes. Checked debug APK and merged manifests for backup rules and absence of network permissions. Verified isolated runner target. Removed both approved temporary packages and confirmed the normal app remained installed.
+- Pending physical review of calendar flicker with and without keyboard, sticky header smoothness, handle comfort, actual system clock preference changes, keyboard clearance and focus colours. M3 remains open. No M4 work or Git checkpoint.
+
+## 2026-12-31 - M3 time picker Design B
+- Owner confirmed date picker, device clock detection, AM/PM, timestamp accuracy and logging. History handle expansion and collapse remain inconsistent on hardware. Deferred to M7 per owner decision. History code unchanged.
+- Updated TimeDialog and QuickLogDeviceTest for the unified Doto module, leading zero on blur, monochrome focus and Confirm. No changes to persistence, date picker or logging.
+- Gradle :app:assembleDebug :app:testDebugUnitTest :app:compileReleaseKotlin and isolated APK builds passed. 26 JVM and 26 isolated phone tests passed, including leading-zero editing and conversion at 140% font scale. Removed only the approved test packages and confirmed normal LAST. remains installed.
+- Pending owner review of typography, spacing, keyboard clearance and small-width readability. M3 remains open.
+
+## 2026-12-31 - M3 accepted and complete
+- Delivered one-tap and historical logging, optional notes, exact UUID Undo, editing and confirmed single-entry deletion. Reactive statistics derive elapsed days, weekly and monthly counts, totals and average intervals from recorded dates.
+- Approved history groups entries in daily containers with sticky dates, expandable notes and contextual actions. The date picker retains calendar and manual entry. The unified keyboard-only time picker follows Android clock settings.
+- Owner passed all 7 final criteria on the Nothing Phone, approving Doto readability, module appearance, focus underline, AM/PM integration, spacing and Confirm, natural editing, and both themes and clock formats.
+- TD-001 remains open for M7. Ordinary history scrolling and sticky headings work. Handle-controlled expansion and collapse are inconsistent on the phone. No fix attempted during closure.
+- Final Gradle rerun passed :app:assembleDebug, :app:testDebugUnitTest (26/26) and :app:compileReleaseKotlin. Latest isolated device run passed 26/26 before closure. Room v1, backup exclusions and offline permissions verified. No normal phone installation or data operations during closure.
+- Next milestone is M4 Calendar and details. Implementation has not started.
 
 ## Session log template
 Date / milestone / changed files / commands and observed results / device checks / unresolved issues / next action / checkpoint (if approved).

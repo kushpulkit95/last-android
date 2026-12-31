@@ -45,7 +45,7 @@ class CreateActivityDeviceTest {
         ui.onNodeWithContentDescription("Read").assertExists()
         ui.onNodeWithContentDescription("Never logged").assertExists()
         ui.onNodeWithText("0 THIS WEEK").assertExists()
-        ui.onNodeWithContentDescription("Quick log Read").assertIsNotEnabled()
+        ui.onNodeWithContentDescription("Quick log Read").assertIsEnabled()
         val row = runBlocking { repository.observe().first().single() }
         assertEquals("purple", row.colorKey)
         assertEquals("book", row.iconKey)

@@ -1,6 +1,7 @@
 package com.pulkit.last.data.local
 
 import androidx.room.*
+import com.pulkit.last.domain.DailyLogs
 import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "activities")
@@ -52,6 +53,37 @@ internal interface ActivityDao {
 
     @Query("DELETE FROM activities WHERE id = :id")
     suspend fun delete(id: String): Int
+
+    @Query("SELECT EXISTS(SELECT 1 FROM activities WHERE id = :id AND archived = 0)")
+    suspend fun isActive(id: String): Boolean
+
+    @Insert
+    suspend fun insertLog(log: ActivityLogEntity)
+
+    @Transaction
+    suspend fun logIfActive(log: ActivityLogEntity) {
+        check(isActive(log.activityId)) { "Activity is missing or archived" }
+        insertLog(log)
+    }
+
+    @Query("""
+        UPDATE activity_logs SET occurredAt = :millis, recordedDate = :date, note = :note
+        WHERE id = :logId AND activityId = :activityId AND recordedZoneId = :zone
+    """)
+    suspend fun editLog(logId: String, activityId: String, zone: String,
+                        millis: Long, date: String, note: String?): Int
+
+    @Query("DELETE FROM activity_logs WHERE id = :logId")
+    suspend fun deleteLog(logId: String): Int
+
+    @Query("SELECT * FROM activity_logs WHERE activityId = :activityId ORDER BY occurredAt DESC, id")
+    fun observeLogs(activityId: String): Flow<List<ActivityLogEntity>>
+
+    @Query("""
+        SELECT activityId, recordedDate, MAX(occurredAt) AS latestMillis, COUNT(*) AS count
+        FROM activity_logs GROUP BY activityId, recordedDate
+    """)
+    fun observeDays(): Flow<List<DailyLogs>>
 }
 
 @Database(entities = [ActivityEntity::class, ActivityLogEntity::class], version = 1, exportSchema = true)

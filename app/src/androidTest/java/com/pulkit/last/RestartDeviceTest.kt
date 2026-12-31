@@ -9,24 +9,33 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
+import java.time.Instant
+import java.time.ZoneOffset
+import com.pulkit.last.domain.LogInput
 
 class RestartDeviceTest {
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
 
     // Run once with -e restart write, then in a fresh instrumentation process with -e restart read.
-    @Test fun savedIntervalSurvivesRelaunch() {
+    @Test fun savedIntervalAndLogSurviveRelaunch() {
         val app = ui.activity.application as LastApplication
         check(app.packageName == "com.pulkit.last.isolated")
         val repository = app.container.activities
         val phase = InstrumentationRegistry.getArguments().getString("restart")
         val input = ActivityInput("Restart fixture", "book", "purple", "13")
+        val occurrence = Instant.parse("2024-02-29T12:00:00Z")
         if (phase != "read") {
-            runBlocking { repository.create(input) }
+            runBlocking { repository.log(repository.create(input),
+                LogInput(occurrence.atOffset(ZoneOffset.UTC).toLocalDateTime(), ZoneOffset.UTC, " Leap day ")) }
             if (phase == "write") return
             ui.activityRule.scenario.recreate()
         }
         val row = runBlocking { repository.observe().first().single { it.name == input.name } }
         assertEquals(13, row.preferredIntervalDays)
+        val log = runBlocking { repository.observeLogs(row.id).first().single() }
+        assertEquals(occurrence.toEpochMilli(), log.occurredAt)
+        assertEquals("Leap day", log.note)
+        assertEquals("2024-02-29", log.recordedDate)
         ui.waitUntil(10000) {
             ui.onAllNodesWithContentDescription("Manage Restart fixture").fetchSemanticsNodes().isNotEmpty()
         }

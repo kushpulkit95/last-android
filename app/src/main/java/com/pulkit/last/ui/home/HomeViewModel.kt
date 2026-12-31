@@ -1,14 +1,18 @@
 package com.pulkit.last.ui.home
 
 import androidx.lifecycle.ViewModel
+import com.pulkit.last.ui.log.LogController
 import androidx.lifecycle.viewModelScope
 import com.pulkit.last.data.repository.ActivityRepository
 import com.pulkit.last.data.repository.ActivityInput
+import com.pulkit.last.domain.ActivityStats
 import com.pulkit.last.ui.components.IconRegistry
 import com.pulkit.last.ui.theme.ActivityColor
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+
+internal class LogNotice(val message: String, val logId: String? = null)
 
 internal data class HomeState(
     val activities: List<ActivitySummary>? = null,
@@ -38,18 +42,61 @@ internal class HomeViewModel(private val repository: ActivityRepository) : ViewM
 
     private val selection = MutableStateFlow<Management?>(null)
     val management = selection.asStateFlow()
+    private val currentDate = MutableStateFlow(repository.today())
+    val today = currentDate.asStateFlow()
+    private val notice = MutableStateFlow<LogNotice?>(null)
+    val logs = LogController(repository, viewModelScope) { activity, id ->
+        refreshDate()
+        notice.value = LogNotice("Logged ${activity.name}", id)
+    }
+    val logNotice = notice.asStateFlow()
     val home = observe(false)
     val archived = observe(true)
 
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     private fun observe(archived: Boolean) = reload.flatMapLatest {
-        repository.observe(archived).map { rows ->
+        val stats = if (archived) flowOf(emptyMap<String, ActivityStats>())
+            else repository.observeStats(today)
+        combine(repository.observe(archived), stats) { rows, byActivity ->
             HomeState(rows.map { row ->
+                val values = byActivity[row.id]
                 ActivitySummary(row.name, IconRegistry.activityKey(row.iconKey),
-                    ActivityColor.fromKey(row.colorKey), null, 0, row.id, row.preferredIntervalDays)
+                    ActivityColor.fromKey(row.colorKey), values?.elapsedDays,
+                    values?.weekCount ?: 0, row.id, row.preferredIntervalDays)
             })
         }.catch { emit(HomeState(loadFailed = true)) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), HomeState())
+
+    fun refreshDate() { currentDate.value = repository.today() }
+
+    fun quickLog(activity: ActivitySummary) {
+        viewModelScope.launch {
+            notice.value = try {
+                val id = repository.log(activity.id)
+                refreshDate()
+                LogNotice("Logged ${activity.name}", id)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                LogNotice("Could not log ${activity.name}. Check that it is active and try again.")
+            }
+        }
+    }
+
+    // A replaced, expired or already handled snackbar cannot act on another tap.
+    fun finishNotice(shown: LogNotice, undo: Boolean) {
+        if (!notice.compareAndSet(shown, null) || !undo) return
+        val id = shown.logId ?: return
+        viewModelScope.launch {
+            try {
+                if (!repository.deleteLog(id)) notice.value = LogNotice("That entry no longer exists.")
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                notice.value = LogNotice("Could not undo the log. Check the activity before retrying.")
+            }
+        }
+    }
 
     fun retry() { reload.value++ }
 

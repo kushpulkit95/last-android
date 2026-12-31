@@ -2,7 +2,20 @@ package com.pulkit.last.data.repository
 
 import com.pulkit.last.data.local.ActivityDao
 import com.pulkit.last.data.local.ActivityEntity
+import com.pulkit.last.data.local.ActivityLogEntity
+import com.pulkit.last.domain.InvalidLogTime
+import com.pulkit.last.domain.LogInput
+import com.pulkit.last.domain.calculateStats
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import java.time.Clock
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.ZonedDateTime
+import java.time.temporal.ChronoUnit.MINUTES
 import java.util.UUID
 
 internal data class ActivityInput(
@@ -21,11 +34,68 @@ internal data class ActivityInput(
     }
 }
 
+internal fun ActivityLogEntity.asInput(): LogInput {
+    val time = Instant.ofEpochMilli(occurredAt).atZone(ZoneId.of(recordedZoneId))
+    val local = LocalDate.parse(recordedDate).atTime(time.toLocalTime().truncatedTo(MINUTES))
+    return LogInput(local, time.zone, note.orEmpty(), time.offset)
+}
+
 internal class ActivityRepository(
     private val dao: ActivityDao,
-    private val clock: Clock = Clock.systemUTC()
+    private val clock: Clock = Clock.systemUTC(),
+    private val zone: () -> ZoneId = { ZoneId.systemDefault() }
 ) {
     fun observe(archived: Boolean = false) = dao.observe(archived)
+
+    fun today(inZone: ZoneId = zone()): LocalDate = clock.instant().atZone(inZone).toLocalDate()
+
+    fun newLogInput(): LogInput {
+        val now = clock.instant().atZone(zone())
+        return LogInput(now.toLocalDateTime().truncatedTo(MINUTES), now.zone, offset = now.offset)
+    }
+
+    fun observeLogs(activityId: String) = dao.observeLogs(activityId)
+
+    fun observeStats(today: Flow<LocalDate>) = combine(dao.observeDays(), today) { rows, date ->
+        rows.groupBy { it.activityId }.mapValues { calculateStats(it.value, date) }
+    }.flowOn(Dispatchers.Default)
+
+    suspend fun log(activityId: String, occurrence: Instant = clock.instant()): String {
+        require(!occurrence.isAfter(clock.instant())) { "Future log time" }
+        return insertLog(activityId, occurrence.atZone(zone()), null)
+    }
+
+    suspend fun log(activityId: String, input: LogInput): String =
+        insertLog(activityId, input.resolve(clock.instant()), input.trimmedNote)
+
+    private suspend fun insertLog(activityId: String, local: ZonedDateTime, note: String?): String {
+        val log = ActivityLogEntity(
+            id = UUID.randomUUID().toString(),
+            activityId = activityId,
+            occurredAt = local.toInstant().toEpochMilli(),
+            recordedDate = local.toLocalDate().toString(),
+            recordedZoneId = local.zone.id,
+            note = note
+        )
+        dao.logIfActive(log)
+        return log.id
+    }
+
+    suspend fun editLog(original: ActivityLogEntity, input: LogInput): Boolean {
+        require(input.zone.id == original.recordedZoneId)
+        val now = clock.instant()
+        val resolved = input.resolve(now)
+        val previous = original.asInput()
+        // Do not lose sub-minute precision when editing only a note.
+        val millis = if (input.local == previous.local && resolved.offset == previous.offset) {
+            original.occurredAt
+        } else resolved.toInstant().toEpochMilli()
+        if (millis > now.toEpochMilli()) throw InvalidLogTime("Future log time")
+        return dao.editLog(original.id, original.activityId, original.recordedZoneId,
+            millis, resolved.toLocalDate().toString(), input.trimmedNote) == 1
+    }
+
+    suspend fun deleteLog(logId: String): Boolean = dao.deleteLog(logId) == 1
 
     suspend fun create(input: ActivityInput): String {
         input.validate()
