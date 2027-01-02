@@ -68,6 +68,8 @@ internal class HomeViewModel(private val repository: ActivityRepository) : ViewM
         }.catch { emit(HomeState(loadFailed = true)) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), HomeState())
 
+    fun details(id: String) = com.pulkit.last.ui.details.observeDetails(repository, id, today)
+
     fun refreshDate() { currentDate.value = repository.today() }
 
     fun quickLog(activity: ActivitySummary) {

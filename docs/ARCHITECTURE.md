@@ -1,5 +1,5 @@
 # Architecture
-One Android app module, Kotlin, Compose Material 3, Navigation Compose, lightweight MVVM, Flow/StateFlow, Room, DataStore, Glance, java.time, manual application container. Package com.pulkit.last, proposed minSdk 26; verify generated project before changing anything. Keep existing compatible Gradle/Kotlin/Compose versions. Add dependencies only when needed.
+One Android app module, Kotlin, Compose Material 3, Navigation Compose, lightweight MVVM, Flow/StateFlow, Room, debug-only Glance prototype, java.time, manual application container. Package com.pulkit.last, minSdk 26. DataStore is planned for M5. Keep existing compatible Gradle/Kotlin/Compose versions. Add dependencies only when needed.
 
 ## Data model (implementation defaults)
 ActivityEntity: id UUID string primary key, name, iconKey, colorKey, preferredIntervalDays nullable positive Int, createdAt epoch millis, archived Boolean. ActivityLogEntity: id UUID string primary key, activityId foreign key cascade delete, occurredAt epoch millis, recordedDate ISO LocalDate, recordedZoneId, note nullable. Index activityId and recordedDate; consider composite index for queries. No unique constraint on activity/date. Use stable IDs for undo, widget bindings and backups. Room schema export and explicit migrations; never destructive fallback.
@@ -77,12 +77,11 @@ The owner approved the refined implementation on a Nothing Phone. All tested dim
 Unit test date/statistics rules and backup validation. Room/instrumented tests for persistence, cascades and atomic restore. Test widgets and lifecycle on physical device. Keep signing secrets outside repository.
 
 ## M3 grouped history presentation
-HistorySheet collects the selected Room flow and groups off the main thread. HistoryDay sorts original recorded dates descending, then entries by occurrence descending and UUID ascending. The weekday comes from the stored date. Android's 24-hour preference selects the clock format. Use the original zone at the occurrence for wall time and offset, including DST. Entry details shows seconds, zone, offset and full note.
+ActivityDestination collects the selected activity flow and groups off the main thread. HistoryDay sorts original recorded dates descending, then entries by occurrence descending and UUID ascending. The weekday comes from the stored date. Android's 24-hour preference selects the clock format. Use the original zone at the occurrence for wall time and offset, including DST. Entry details shows seconds, zone, offset and full note.
 
-ActivityHistory is independent of the modal and controller. Reuse it in M4 with groups, lazy scroll state, clock preference and callbacks. Date keys identify sticky headings. UUID keys identify lazy rows, inline expansion and menu targets. Rows draw adjoining portions of the daily tile so large days remain lazy. History sheet state survives editing through a saveable state holder. The modal waits for the first data emission before measuring content. No changes to Room, statistics, writes or the debug widget.
+The shared historyRows builder renders groups with the device clock preference and entry callbacks. Date keys identify sticky headings. UUID keys identify lazy rows, inline expansion and menu targets. Rows draw adjoining portions of the daily tile so large days remain lazy. No changes to Room, statistics, writes or the debug widget.
 
 ## M3 final interactions
-Material 3 1.4.0 installs nested scrolling and dragging for the whole modal by default. Disable both via sheetGesturesEnabled and omit its clickable handle (which dismisses when expanded). A Compose draggable and clickable handle switches a content height limit between 55% and the available height, with a font-aware minimum on small screens. The sheet wraps shorter content. This constrains the actual LazyColumn viewport so the last row stays reachable without sheet motion. Handle drags settle on release after 16 dp beyond touch slop.
 
 DatePickerState was already remembered with no external mode writer. Material animates both mode content and size inside the dialog. Key the DatePicker subtree by display mode to avoid overlapping outgoing input and incoming calendar transitions. Keep state outside the key, including selected UTC calendar millis and displayed month. This is a targeted mitigation. Automated switching did not establish the precise visual flicker cause or implicate the keyboard.
 
@@ -93,4 +92,18 @@ HomeViewModel owns CalendarController. A null date follows the M3 local day flow
 
 Room v1 observes ordered activity metadata, distinct recordedDate/activityId pairs in a half-open month range and individual selected-day entries ordered by occurredAt descending then UUID ascending. The recordedDate index supports both queries. Flow switches subscriptions as dates change. Background processing combines the snapshots, applies the same filter to both projections and sorts indicators by UUID. No per-cell queries or new statistics tables.
 
-Calendar reuses the original-zone clock formatter, note expansion, menu, details and confirmation dialog, LogController and Undo. New drafts take the selected day and current local minute. Historical times resolve under the existing gap and overlap rules. Only active activities are offered for additions. The history handle and TD-001 are unchanged. M4.2 will reuse ActivityHistory separately from its modal wrapper.
+Calendar reuses the original-zone clock formatter, note expansion, menu, details and confirmation dialog, LogController and Undo. New drafts take the selected day and current local minute. Historical times resolve under the existing gap and overlap rules. Only active activities are offered for additions. M4.2 shares lazy history rows and entry actions.
+
+## M4.2 Activity destinations
+Navigation Compose 2.9.7 hosts the existing tab shell, details/{id} and history/{id}. Only the UUID travels between destinations. Back restores the previous lazy list and tab state. An absent row returns to tabs. Navigation Compose was absent from the M4.1 catalog and is the only new direct library.
+
+HomeViewModel exposes a lifecycle-collected flow combining a single Room activity, its ordered logs and the existing local day flow. Grouping and calculateStats run on Dispatchers.Default. The latest occurrence uses the latest recorded date for tied instants. Daily grouping feeds both the preview and complete history. All selected activity logs are loaded in memory, with lazy rendering and no persisted counters. Consider paging if very large histories warrant it.
+
+A shared LazyListScope builder renders keyed logs and sticky dates in each single scrolling container. EntryDialog and LogController preserve original-zone display, exact UUID edits and confirmed deletion. The existing management, quick log, custom form and snackbar actions remain shared. Full history uses no sheet resizing.
+
+## M4.2 consolidated refinement
+DetailsState selects the first three distinct descending recorded-date groups after groupHistory sorts logs. The Details destination passes only these groups to historyRows. Saveable expansion keys are ISO recorded dates scoped to the activity. Drop keys leaving the preview. New dates start collapsed. UUID-keyed entries use the same rendering and actions as full history. Full history receives all groups, always expanded, with sticky dates.
+
+Management dismisses before calling the same history/{id} route as View All History. The origin remains below history on the back stack, including archived management. HistorySheet, its handle and controller selection were removed. EntryDialog is independent of presentation. TD-001 resolved through architectural replacement on 2027-01-02 after physical acceptance. The removed sheet has no remaining consumers.
+
+The previous preview already used `take(3)` after grouping by recorded date. Testing did not reproduce a fourth date in the preview. All entries in each selected group were expanded, and management opened a separate complete history. The accepted design clarifies that distinction through collapsed dates and a single full-history destination.

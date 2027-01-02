@@ -1,0 +1,23 @@
+ README.md                                          |   9 [32m+[m[31m-[m
+ app/build.gradle.kts                               |   1 [32m+[m
+ .../java/com/pulkit/last/CalendarDeviceTest.kt     |  30 [32m+++++[m
+ .../java/com/pulkit/last/QuickLogDeviceTest.kt     |  64 [32m+++++[m[31m----[m
+ .../com/pulkit/last/data/local/LastDatabase.kt     |   3 [32m+[m
+ .../last/data/repository/ActivityRepository.kt     |   1 [32m+[m
+ app/src/main/java/com/pulkit/last/ui/LastApp.kt    | 135 [32m+++++++++++[m[31m--------[m
+ .../pulkit/last/ui/activity/ActivityManagement.kt  |   4 [32m+[m[31m-[m
+ .../java/com/pulkit/last/ui/home/ActivityCard.kt   |  25 [32m++[m[31m--[m
+ .../main/java/com/pulkit/last/ui/home/Dashboard.kt |   4 [32m+[m[31m-[m
+ .../java/com/pulkit/last/ui/home/HomeViewModel.kt  |   2 [32m+[m
+ .../java/com/pulkit/last/ui/log/ActivityHistory.kt |  87 [32m+++++++[m[31m------[m
+ .../main/java/com/pulkit/last/ui/log/HistoryDay.kt |   6 [32m+[m[31m-[m
+ .../java/com/pulkit/last/ui/log/HistorySheet.kt    | 145 [31m---------------------[m
+ .../java/com/pulkit/last/ui/log/LogController.kt   |   6 [31m-[m
+ .../main/java/com/pulkit/last/ui/log/LogSheets.kt  |  10 [32m+[m[31m-[m
+ docs/ARCHITECTURE.md                               |  23 [32m+++[m[31m-[m
+ docs/DESIGN_SYSTEM.md                              |  12 [32m+[m[31m-[m
+ docs/PRODUCT_SPEC.md                               |   7 [32m+[m[31m-[m
+ docs/PROGRESS.md                                   |  27 [32m+++[m[31m-[m
+ docs/ROADMAP.md                                    |  18 [32m+[m[31m--[m
+ gradle/libs.versions.toml                          |   1 [32m+[m
+ 22 files changed, 307 insertions(+), 313 deletions(-)

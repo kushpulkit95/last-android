@@ -24,8 +24,6 @@ internal class LogController(
     private val scope: CoroutineScope,
     private val logged: (ActivitySummary, String, Boolean) -> Unit
 ) {
-    var selected by mutableStateOf<ActivitySummary?>(null)
-        private set
     var draft by mutableStateOf<LogDraft?>(null)
         private set
     var deleting by mutableStateOf<ActivityLogEntity?>(null)
@@ -35,10 +33,8 @@ internal class LogController(
     var error by mutableStateOf<String?>(null)
         private set
 
-    fun entries(id: String) = repository.observeLogs(id)
     fun today(input: LogInput) = repository.today(input.zone)
 
-    fun history(activity: ActivitySummary) { selected = activity }
     fun open(activity: ActivitySummary) { draft = LogDraft(activity, repository.newLogInput()) }
     fun openOn(activity: ActivitySummary, date: java.time.LocalDate, hidden: Boolean) {
         val now = repository.newLogInput()
@@ -47,7 +43,6 @@ internal class LogController(
         draft = LogDraft(activity, input, hidden = hidden)
     }
 
-    fun edit(entry: ActivityLogEntity) = edit(requireNotNull(selected), entry)
     fun edit(activity: ActivitySummary, entry: ActivityLogEntity) {
         draft = LogDraft(activity, entry.asInput(), entry)
     }
@@ -63,7 +58,6 @@ internal class LogController(
         when {
             deleting != null -> deleting = null
             draft != null -> draft = null
-            else -> selected = null
         }
     }
 

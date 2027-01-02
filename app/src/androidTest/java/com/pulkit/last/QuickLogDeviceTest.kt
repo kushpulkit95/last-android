@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import android.text.format.DateFormat
 import com.pulkit.last.ui.log.TimeDialog
 import java.time.LocalTime
@@ -169,7 +170,7 @@ class QuickLogDeviceTest {
         ui.onNode(hasSetTextAction()).assertTextContains("Sunday").performTextReplacement("Updated")
         click("Today")
         click("Save changes")
-        awaitCount("Read", 1)
+        assertEquals(1, runBlocking { repo.observeStats(kotlinx.coroutines.flow.flowOf(repo.today())).first()[id]?.weekCount })
         ui.waitUntil(10000) { ui.onAllNodesWithText("Updated").fetchSemanticsNodes().isNotEmpty() }
         options()
         click("Delete log")
@@ -178,9 +179,8 @@ class QuickLogDeviceTest {
         options()
         click("Delete log")
         click("Delete")
-        awaitCount("Read", 0)
         ui.waitUntil(10000) { ui.onAllNodesWithText("No logs yet for this activity.").fetchSemanticsNodes().isNotEmpty() }
-        ui.onNodeWithContentDescription("Close history").performClick()
+        ui.onNodeWithContentDescription("Back").performClick()
         ui.onNodeWithContentDescription("Never logged").assertExists()
     }
 
@@ -193,9 +193,14 @@ class QuickLogDeviceTest {
             ui.runOnIdle { dark.value = night }
             for (layout in listOf("Grid view", "List view")) {
                 ui.onNodeWithContentDescription(layout).performClick()
-                val pixels = ui.onNodeWithContentDescription("Quick log Read").captureToImage().toPixelMap()
+                val action = ui.onNodeWithContentDescription("Quick log Read")
+                action.assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
+                val pixels = action.captureToImage().toPixelMap()
                 val surface = pixels[pixels.width / 4, pixels.height / 4]
                 val glyph = pixels[pixels.width / 2, pixels.height / 2]
+                assertEquals(pixels.width, pixels.height)
+                val corner = pixels[pixels.width / 5, pixels.height / 5]
+                assertTrue(kotlin.math.abs(corner.luminance() - surface.luminance()) > 0.4f)
                 assertEquals(night, surface.luminance() > 0.7f)
                 assertEquals(!night, glyph.luminance() > 0.7f)
                 assertEquals(surface.red, surface.blue, 0.04f)
@@ -223,13 +228,13 @@ class QuickLogDeviceTest {
         options()
         ui.onNodeWithText("Delete log").performClick()
         ui.onNodeWithText("Delete").performClick()
-        awaitCount("Read", 1)
+        ui.waitUntil(10000) { ui.onAllNodesWithText("01 LOG").fetchSemanticsNodes().isNotEmpty() }
         assertEquals(first, runBlocking { repo.observeLogs(id).first().single().id })
         assertNotEquals(first, second)
         ui.onNodeWithText("Show more").assertDoesNotExist()
     }
 
-    @Test fun longHistorySupportsExpansionAndStickyDates() {
+    @Test fun longFullHistorySupportsStickyDates() {
         val name = "Long activity name ".repeat(5).trim()
         val id = runBlocking { repo.create(ActivityInput(name, "book", "purple")) }
         runBlocking {
@@ -242,15 +247,12 @@ class QuickLogDeviceTest {
                 LASTTheme(dark.value) { LastApp(model, Appearance.System) {} }
             }
         }
-        ui.runOnIdle { model.logs.history(com.pulkit.last.ui.home.ActivitySummary(name, "book",
-            com.pulkit.last.ui.theme.ActivityColor.Blue, 0, 101, id)) }
+        ui.waitUntil(10000) { model.home.value.activities?.size == 1 }
+        ui.onNodeWithContentDescription("Manage $name").performClick()
+        ui.onNodeWithText("History").performClick()
         ui.waitUntil(10000) { ui.onAllNodesWithText("102 LOGS").fetchSemanticsNodes().isNotEmpty() }
-        val close = ui.onNodeWithContentDescription("Close history")
-        val initial = close.fetchSemanticsNode().boundsInRoot.top
-        val list = ui.onNode(hasScrollToIndexAction() and hasAnyAncestor(hasAnyDescendant(hasText("HISTORY."))))
-        ui.onNodeWithContentDescription("Expand history").performTouchInput { swipeUp(startY = center.y, endY = -initial * 0.9f) }
-        ui.waitForIdle()
-        assertTrue(close.fetchSemanticsNode().boundsInRoot.top < initial)
+        val close = ui.onNodeWithContentDescription("Back")
+        val list = ui.onNode(hasScrollToIndexAction())
         val use24 = DateFormat.is24HourFormat(InstrumentationRegistry.getInstrumentation().targetContext)
         ui.onNodeWithText(if (use24) "12:00" else "12:00 PM").assertExists()
         list.performScrollToIndex(50)
@@ -260,15 +262,14 @@ class QuickLogDeviceTest {
         ui.onNodeWithText("03 MAR 2024").assertIsDisplayed()
         close.assertIsDisplayed()
     }
-    @Test fun mediumHistoryListDoesNotResizeSheet() {
+    @Test fun directHistoryKeepsFixedHeaderAndReturnsHome() {
         val id = show("Read").single()
         runBlocking { repeat(12) { repo.log(id, clock.instant().minusSeconds(60L * it + 86400L * (it / 6))) } }
-        ui.onNodeWithContentDescription("Manage Read").performClick()
+        ui.onNodeWithContentDescription("Read").performTouchInput { longClick() }
         ui.onNodeWithText("History").performClick()
         ui.waitUntil(10000) { ui.onAllNodesWithText("12 LOGS").fetchSemanticsNodes().isNotEmpty() }
-        val close = ui.onNodeWithContentDescription("Close history")
+        val close = ui.onNodeWithContentDescription("Back")
         val list = ui.onNode(hasScrollToIndexAction() and hasAnyAncestor(hasAnyDescendant(hasText("HISTORY."))))
-        val top = close.fetchSemanticsNode().boundsInRoot.top
         fun boundaries() {
             val before = close.fetchSemanticsNode().boundsInRoot.top
             list.performScrollToIndex(13)
@@ -283,13 +284,9 @@ class QuickLogDeviceTest {
             ui.onNodeWithText("04 MAR 2024").assertIsDisplayed()
         }
         boundaries()
-        ui.onNodeWithContentDescription("Expand history").performClick()
-        ui.waitForIdle()
-        assertTrue(close.fetchSemanticsNode().boundsInRoot.top < top)
-        boundaries()
-        ui.onNodeWithContentDescription("Collapse history").performClick()
-        ui.waitForIdle()
-        assertEquals(top, close.fetchSemanticsNode().boundsInRoot.top, 2f)
+        close.performClick()
+        ui.onNodeWithText("New Activity").assertIsDisplayed()
+        ui.onNodeWithText("This Week").assertDoesNotExist()
     }
 
     @Test fun repeatedPickerSwitchesAndCancel() {
@@ -352,7 +349,7 @@ class QuickLogDeviceTest {
         ui.onNodeWithContentDescription("Manage Read").performClick()
         ui.onNodeWithText("History").performClick()
         ui.waitUntil(10000) { ui.onAllNodesWithText("01 LOG").fetchSemanticsNodes().isNotEmpty() }
-        ui.onNodeWithContentDescription("Expand history").assertDoesNotExist()
+        ui.onNodeWithText("HISTORY.").assertIsDisplayed()
         ui.onNode(hasContentDescription("Log options", substring = true)).performClick()
         ui.onNodeWithText("Edit log").performClick()
         ui.onNodeWithText("2024-03-04").performClick()
@@ -383,5 +380,20 @@ class QuickLogDeviceTest {
         action.performClick()
         ui.waitUntil(10000) { model.form.value != null }
         ui.onAllNodes(hasSetTextAction())[0].assertIsDisplayed()
+    }
+
+    @Test fun gridLongNameAlignsWithNeverLoggedAndPreservesName() {
+        val name = "A very long activity name ".repeat(3).trim()
+        val ids = show("Read", name)
+        runBlocking { repo.log(ids.last()) }
+        awaitCount(name, 1)
+        fun bounds(label: String) = ui.onNodeWithContentDescription(label).fetchSemanticsNode().boundsInRoot
+        assertEquals(bounds("Read").height, bounds(name).height, 1f)
+        assertEquals(bounds("Quick log Read").top, bounds("Quick log $name").top, 1f)
+        ui.onNodeWithContentDescription(name).performTouchInput { click() }
+        ui.onNodeWithText(name).assertExists()
+        ui.onNodeWithContentDescription("Activity options").performClick()
+        ui.onNodeWithText("Edit").performClick()
+        ui.onAllNodes(hasSetTextAction())[0].assertTextContains(name)
     }
 }

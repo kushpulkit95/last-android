@@ -168,4 +168,34 @@ class CalendarDeviceTest {
         action.performClick()
         ui.onNodeWithText("ADD LOG.").assertIsDisplayed()
     }
+
+    @Test fun calendarLogSurvivesDetailsQuickLogAndUndoAcrossTabs() {
+        val id = runBlocking { repo.create(ActivityInput("Read", "book", "blue")) }
+        calendar()
+        click("Add Log")
+        click("Read")
+        ui.onNodeWithText("Log Activity").performScrollTo().performClick()
+        await { it.entries.size == 1 }
+        val original = model.calendar.state.value!!.entries.single()
+        assertEquals(id, original.activityId)
+
+        click("HOME")
+        ui.waitUntil(10000) { model.home.value.activities?.singleOrNull()?.thisWeek == 1 }
+        ui.onNodeWithContentDescription("Today").assertExists()
+        ui.onNodeWithContentDescription("Read").performTouchInput { click() }
+        ui.waitUntil(10000) { ui.onAllNodesWithText("This Week").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithText("Today").assertExists()
+        ui.onNodeWithContentDescription("Quick log Read").performClick()
+        ui.waitUntil(10000) { model.logNotice.value?.logId?.let { it != original.id } == true }
+        val stats = runBlocking { model.details(id).first().stats }
+        assertEquals(2, stats.weekCount)
+        assertEquals(2, stats.monthCount)
+        assertEquals(2, stats.totalCount)
+        assertNull(stats.averageDays)
+        click("Undo")
+        ui.onNodeWithContentDescription("Back").performClick()
+        click("CALENDAR")
+        await { it.entries == listOf(original) && it.dots[it.today]?.ids == listOf(id) }
+        assertEquals(listOf(original), runBlocking { repo.observeLogs(id).first() })
+    }
 }

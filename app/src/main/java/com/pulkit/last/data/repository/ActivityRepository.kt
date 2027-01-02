@@ -59,6 +59,7 @@ internal class ActivityRepository(
         dao.calendarMarks(month.atDay(1).toString(), month.plusMonths(1).atDay(1).toString())
     fun calendarEntries(date: LocalDate) = dao.calendarEntries(date.toString())
 
+    fun observeActivity(id: String) = dao.observeActivity(id)
     fun observeLogs(activityId: String) = dao.observeLogs(activityId)
 
     fun observeStats(today: Flow<LocalDate>) = combine(dao.observeDays(), today) { rows, date ->

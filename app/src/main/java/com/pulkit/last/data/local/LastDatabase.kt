@@ -41,6 +41,9 @@ internal interface ActivityDao {
     @Query("SELECT * FROM activities WHERE archived = :archived ORDER BY createdAt, id")
     fun observe(archived: Boolean): Flow<List<ActivityEntity>>
 
+    @Query("SELECT * FROM activities WHERE id = :id")
+    fun observeActivity(id: String): Flow<ActivityEntity?>
+
     @Query("SELECT * FROM activities ORDER BY createdAt, id")
     fun calendarActivities(): Flow<List<ActivityEntity>>
 

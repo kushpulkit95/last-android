@@ -24,13 +24,14 @@ import androidx.compose.ui.unit.dp
 import com.pulkit.last.ui.theme.ItemGap
 
 @Composable
-internal fun ActivityCard(activity: ActivitySummary, compact: Boolean, onManage: () -> Unit, onLog: () -> Unit, onCustomLog: () -> Unit) {
+internal fun ActivityCard(activity: ActivitySummary, compact: Boolean, onManage: () -> Unit, onLog: () -> Unit, onCustomLog: () -> Unit, onDetails: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val largeText = LocalDensity.current.fontScale > 1.3f
     Surface(
         modifier = Modifier.fillMaxWidth()
-            .pointerInput(activity) { detectTapGestures(onLongPress = { onManage() }) }
+            .pointerInput(activity) { detectTapGestures(onTap = { onDetails() }, onLongPress = { onManage() }) }
             .semantics {
+                onClick("Open activity details") { onDetails(); true }
                 customActions = listOf(CustomAccessibilityAction("Manage activity") {
                     onManage()
                     true
@@ -41,7 +42,7 @@ internal fun ActivityCard(activity: ActivitySummary, compact: Boolean, onManage:
     ) {
         if (compact && largeText) {
             Column(Modifier.padding(ItemGap)) {
-                ActivityHeading(activity, onManage)
+                ActivityHeading(activity, onManage, singleLine = !compact)
                 Row(verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ColorBar(activity)
@@ -71,7 +72,7 @@ internal fun ActivityCard(activity: ActivitySummary, compact: Boolean, onManage:
             }
         } else {
             Column(Modifier.padding(ItemGap)) {
-                ActivityHeading(activity, onManage)
+                ActivityHeading(activity, onManage, singleLine = !compact)
                 Row(
                     Modifier.padding(vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -100,11 +101,11 @@ private fun ManageIcon(activity: ActivitySummary, onManage: () -> Unit) {
 }
 
 @Composable
-private fun ActivityHeading(activity: ActivitySummary, onManage: () -> Unit) {
+private fun ActivityHeading(activity: ActivitySummary, onManage: () -> Unit, singleLine: Boolean) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         ManageIcon(activity, onManage)
         Spacer(Modifier.width(8.dp))
-        ActivityName(activity.name)
+        ActivityName(activity.name, Modifier.weight(1f), singleLine)
     }
 }
 
@@ -114,12 +115,12 @@ private fun ColorBar(activity: ActivitySummary) {
 }
 
 @Composable
-private fun ActivityName(name: String) {
+private fun ActivityName(name: String, modifier: Modifier = Modifier, singleLine: Boolean = false) {
     Text(
         name.uppercase(),
-        Modifier.clearAndSetSemantics { contentDescription = name },
+        modifier.clearAndSetSemantics { contentDescription = name },
         style = MaterialTheme.typography.titleSmall,
-        maxLines = 2,
+        maxLines = if (singleLine) 1 else 2,
         overflow = TextOverflow.Ellipsis
     )
 }
@@ -154,6 +155,8 @@ private fun ElapsedCounter(days: Long?, compact: Boolean) {
         )
         Text(
             label.uppercase(),
+            maxLines = if (compact) Int.MAX_VALUE else 1,
+            autoSize = if (compact) null else TextAutoSize.StepBased(8.sp, 12.sp),
             style = MaterialTheme.typography.labelMedium,
             color = if (days == 0L) MaterialTheme.colorScheme.primary
                 else MaterialTheme.colorScheme.onSurfaceVariant
@@ -165,11 +168,11 @@ private fun ElapsedCounter(days: Long?, compact: Boolean) {
 private fun QuickLogButton(name: String, onLog: () -> Unit, onCustomLog: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Box(
-        Modifier.size(48.dp).clip(MaterialTheme.shapes.medium)
+        Modifier.size(48.dp).clip(CircleShape)
             .combinedClickable(role = Role.Button, onClick = onLog,
                 onLongClickLabel = "Log with date, time and note", onLongClick = onCustomLog)
             .semantics { contentDescription = "Quick log $name" }
-            .padding(5.dp).background(colors.onSurface, MaterialTheme.shapes.small),
+            .padding(5.dp).background(colors.onSurface, CircleShape),
         contentAlignment = Alignment.Center
     ) {
         CompositionLocalProvider(LocalContentColor provides colors.surface) {

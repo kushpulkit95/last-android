@@ -38,6 +38,7 @@ internal fun Dashboard(
     today: LocalDate = LocalDate.now(),
     onLog: (ActivitySummary) -> Unit = {},
     onCustomLog: (ActivitySummary) -> Unit = {},
+    onDetails: (String) -> Unit = {},
     host: SnackbarHostState = remember { SnackbarHostState() }
 ) {
     var grid by rememberSaveable { mutableStateOf(initiallyGrid) }
@@ -64,7 +65,8 @@ internal fun Dashboard(
             }
             items(activities, key = { it.id }) { activity ->
                 ActivityCard(activity, compact = !grid, onManage = { onManage(activity) },
-                    onLog = { onLog(activity) }, onCustomLog = { onCustomLog(activity) })
+                    onLog = { onLog(activity) }, onCustomLog = { onCustomLog(activity) },
+                    onDetails = { onDetails(activity.id) })
             }
         }
     }

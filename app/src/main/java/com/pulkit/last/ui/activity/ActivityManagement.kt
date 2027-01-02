@@ -21,7 +21,7 @@ import com.pulkit.last.ui.theme.ItemGap
 import com.pulkit.last.ui.theme.ScreenPadding
 
 @Composable
-internal fun ManagementMenu(menu: Management, model: HomeViewModel) {
+internal fun ManagementMenu(menu: Management, model: HomeViewModel, history: (String) -> Unit) {
     val colors = MaterialTheme.colorScheme
     AlertDialog(
         onDismissRequest = model::dismissMenu,
@@ -43,7 +43,7 @@ internal fun ManagementMenu(menu: Management, model: HomeViewModel) {
                     })
                     MenuAction("History", !menu.busy, {
                         model.dismissMenu()
-                        model.logs.history(menu.activity)
+                        history(menu.activity.id)
                     })
                     MenuAction("Edit", !menu.busy, model::edit)
                     MenuAction(if (menu.archived) "Restore" else "Archive", !menu.busy, model::toggleArchive)
