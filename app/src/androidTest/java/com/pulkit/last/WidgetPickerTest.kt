@@ -16,7 +16,7 @@ class WidgetPickerTest {
     @get:Rule val ui = createComposeRule()
 
     @Test fun emptySelectionConfirmationAndReconfiguration() {
-        val options = mutableStateOf(Choices(Session(), null, Settings(), emptyList()))
+        val options = mutableStateOf(Choices(Session(), Binding(null), Settings(), emptyList()))
         val row = Tracked("first", "Shampoo", "shower", ActivityColor.Blue, ActivityStats())
         var saved: String? = null
         ui.setContent {
@@ -31,7 +31,7 @@ class WidgetPickerTest {
         ui.onNodeWithText("Add widget").performClick()
         ui.runOnIdle {
             check(saved == row.id)
-            options.value = options.value.copy(original = "second")
+            options.value = options.value.copy(original = Binding("second"))
         }
         ui.onNodeWithText("Journal").assertIsSelected()
         ui.onNodeWithText("Save widget").performClick()

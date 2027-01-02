@@ -23,3 +23,6 @@ Kotlin, Jetpack Compose, Navigation Compose 2.9.7, Room v1 and Flow. Glance 1.2.
 
 ## Distribution
 A signed APK is planned for GitHub Releases. No download is available yet. Independent project, not affiliated with Nothing. Licence to be selected before public release.
+
+## Widget reliability
+M6.2 was accepted at 76337f9. M6.3 passed 50 JVM and 74 isolated device tests and awaits owner acceptance. The installed LAST. Test widget retained its binding and history across the in-place APK update. The owner confirmed visibility, quick logging, feedback, Details, Back and native reconfiguration after upgrade. Android controls refresh timing and task return. A checkmark confirms a saved tap on its initiating instance. Check History before retrying a delayed action.

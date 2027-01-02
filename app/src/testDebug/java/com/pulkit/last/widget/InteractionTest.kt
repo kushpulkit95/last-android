@@ -35,6 +35,8 @@ class InteractionTest {
 
     @Test fun localMidnightAcrossWeeksYearsZonesAndClockRollback() {
         fun next(now: String, zone: String = "UTC") = nextRollover(Instant.parse(now), ZoneId.of(zone), 2)
+        assertEquals(Instant.parse("2024-02-29T00:00:00Z"), next("2024-02-28T23:59:59Z"))
+        assertEquals(Instant.parse("2024-03-01T00:00:00Z"), next("2024-02-29T23:59:59Z"))
         assertNull(nextRollover(Instant.EPOCH, ZoneOffset.UTC, 0))
         assertEquals(Instant.parse("2024-01-01T00:00:00Z"), next("2023-12-31T23:59:59Z"))
         assertEquals(Instant.parse("2024-01-02T00:00:00Z"), next("2024-01-01T00:00:00Z"))

@@ -15,8 +15,8 @@ One milestone per Codex task. Build and relevant tests must pass; owner confirms
   - M5.3 integration complete. 44 JVM and 54 isolated tests passed. Separate restart and interruption checks passed.
 - M6 Widget
   - M6.1 accepted at 99fb304. All 11 practical checks passed, including reboot, native reconfiguration and responsive rendering.
-  - M6.2 initial review recorded 41/44 passed, zero failed and three pending. Widget-originated Back now closes the dedicated visit. Targeted physical review pending for Back, first log and historical logging.
-  - M6.3 not started. Integration and acceptance.
+  - M6.2 accepted at 76337f9. Initial 41/44 with no failures, then 44/44 after first log, historical logging and dedicated widget Back checks.
+  - M6.3 implemented and verified, awaiting final acceptance. In-place isolated upgrade preserved the placed widget. M7 not started.
 - M7 Release (not started): remove demo data, verify accessibility and edge cases, regression build/tests, app icon, licence and attribution, README install instructions, signed APK; preserve signing key securely; GitHub release only with owner approval.
 
 Target 17–32 focused implementation hours is optimistic; prioritize usable core and avoid scope expansion. If widget styling is blocked, ship a simpler functional widget or obtain owner approval to defer.

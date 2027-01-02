@@ -44,6 +44,9 @@ internal class FeedbackWindow {
         if (until <= now) deadlines.remove(target.number)
         return if (owner == target) (until - now).coerceAtLeast(0) else 0
     }
+    @Synchronized fun clear(target: Target) {
+        if (deadlines[target.number]?.first == target) deadlines.remove(target.number)
+    }
     @Synchronized fun clear(number: Int) { deadlines.remove(number) }
     @Synchronized fun clearAll() = deadlines.clear()
 }
@@ -54,7 +57,7 @@ internal suspend fun BackupManager.quickLog(target: Target, session: Session,
     binding: suspend () -> Binding, owned: () -> Boolean): String =
     activities(session).guardedQuickLog(target.uuid, {
         Feedback.mark(target, SystemClock.elapsedRealtime())
-    }) {
+    }, stillValid = { state.value.session === session && owned() }) {
         check(state.value.session === session && owned() && target.matches(session, binding()))
     }
 
@@ -64,7 +67,7 @@ internal suspend fun BackupManager.canOpen(target: Target, session: Session,
         session.write {
             owned() && target.matches(session, binding()) &&
                 activities(session).resolveWidget(target.uuid) is Tracked &&
-                state.value.session === session
+                state.value.session === session && owned()
         }
     }.getOrDefault(false)
 }
@@ -84,7 +87,7 @@ class WidgetLogReceiver : BroadcastReceiver() {
             manager.quickLog(target, session, { Bindings.current(app, app.glanceId(target.number)) },
                 { app.ownsWidget(target.number) })
         } catch (_: Exception) {
-            Feedback.clear(target.number)
+            Feedback.clear(target)
             withContext(Dispatchers.Main) {
                 Toast.makeText(app, "Could not confirm log. Check LAST.", Toast.LENGTH_SHORT).show()
             }

@@ -106,8 +106,10 @@ internal interface ActivityDao {
     suspend fun insertLog(log: ActivityLogEntity)
 
     @Transaction
-    suspend fun logIfActive(log: ActivityLogEntity) {
+    suspend fun logIfActive(log: ActivityLogEntity, stillValid: () -> Boolean) {
         check(isActive(log.activityId)) { "Activity is missing or archived" }
+        // The external owner can disappear while Room waits for its transaction.
+        check(stillValid())
         insertLog(log)
     }
 

@@ -95,11 +95,11 @@ class WidgetDeviceTest {
         try {
             val row = manager.resolve(session, a) as Tracked
             val other = manager.resolve(session, b) as Tracked
-            val choices = Choices(session, null, Settings(), listOf(row,other))
+            val choices = Choices(session, Binding(null), Settings(), listOf(row,other))
             assertTrue(runCatching { commitBinding(app, first, choices, row, { false }) {} }.isFailure)
             assertNull(Bindings.read(app, first))
             for (id in listOf(first,second)) commitBinding(app,id,choices,row,{ true }) {}
-            val reconfigure = choices.copy(original = a)
+            val reconfigure = choices.copy(original = Bindings.current(app, first))
             assertTrue(runCatching { commitBinding(app, first, reconfigure, other, { true }) { error("Failed") } }.isFailure)
             assertEquals(a, Bindings.read(app,first))
             repo.setArchived(b,true)
@@ -107,10 +107,21 @@ class WidgetDeviceTest {
             repo.setArchived(b,false)
             commitBinding(app,first,reconfigure,other,{ true }) {}
             assertEquals(b, Bindings.read(app,first))
+            // A second configuration went A -> B -> A while the old A picker stayed open.
+            Bindings.set(app, first, a)
+            assertTrue("obsolete picker overwrote a newer binding", runCatching {
+                commitBinding(app,first,reconfigure,other,{ true }) {}
+            }.isFailure)
+            assertEquals(a, Bindings.read(app, first))
             assertEquals(a, Bindings.read(app,second))
             widget.onDelete(app,first)
             assertNull(Bindings.read(app,first))
             assertEquals(a, Bindings.read(app,second))
+            // Reuse the released synthetic ID for the same activity. Its old action must fail.
+            commitBinding(app,first,choices,row,{ true }) {}
+            val stale = com.pulkit.last.widget.Target(190000001, a, reconfigure.original.generation, session.epoch)
+            check(runCatching { manager.quickLog(stale, session, { Bindings.current(app,first) }, { true }) }.isFailure)
+            assertTrue(repo.observeLogs(a).first().isEmpty())
         } finally {
             widget.onDelete(app,first)
             widget.onDelete(app,second)
@@ -202,12 +213,26 @@ class WidgetDeviceTest {
                         val target = chain.firstOrNull { it.hasOnClickListeners() }
                         assertNotNull("$layout " + chain.map { it.javaClass.simpleName }, target)
                         assertFalse(target === view)
+                        fun hasSeparateBody(v: android.view.View): Boolean {
+                            if (v === target) return false
+                            if (v.hasOnClickListeners() && v !in chain) return true
+                            return v is android.view.ViewGroup && (0 until v.childCount).any { hasSeparateBody(v.getChildAt(it)) }
+                        }
+                        assertTrue(hasSeparateBody(view))
                     }
                 }
             }
         }
         for (notice in Notice.entries) {
-            SnapshotWidget(Frame(notice),190000004).compose(app, size = WidgetLayout.Compact.minimum)
+            val views = SnapshotWidget(Frame(notice),190000004).compose(app, size = WidgetLayout.Compact.minimum)
+            instrumentation.runOnMainSync {
+                val root = views.apply(app, FrameLayout(app))
+                for (label in listOf("Quick log", "Logged. Log again")) {
+                    val actions = arrayListOf<android.view.View>()
+                    root.findViewsWithText(actions, label, android.view.View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION)
+                    assertTrue(actions.isEmpty())
+                }
+            }
         }
         val never = row.copy(stats = ActivityStats(), icon = "drop")
         SnapshotWidget(Frame(never,never.art(app)),190000004).compose(app)

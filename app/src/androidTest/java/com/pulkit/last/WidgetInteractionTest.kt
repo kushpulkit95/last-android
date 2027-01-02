@@ -76,6 +76,78 @@ class WidgetInteractionTest {
         assertEquals(listOf(id, id, id), changes.toList())
     }
 
+    @Test fun rejectedOldBroadcastCannotClearNewBindingFeedback() {
+        // No real widget ID or application record is targeted.
+        val stale = target.copy(generation = "old")
+        val done = java.util.concurrent.CountDownLatch(1)
+        val now = SystemClock.elapsedRealtime()
+        Feedback.mark(target, now)
+        app.sendOrderedBroadcast(stale.intent(app, true), null, object : android.content.BroadcastReceiver() {
+            override fun onReceive(context: android.content.Context, intent: android.content.Intent) {
+                done.countDown()
+            }
+        }, null, 0, null, null)
+        assertTrue(done.await(5, java.util.concurrent.TimeUnit.SECONDS))
+        assertTrue("stale failure erased another binding's confirmation",
+            Feedback.remaining(target, now) > 0)
+    }
+
+    @Test fun multiInstanceWritesAndRestoreDuringValidation() = runBlocking {
+        withTimeout(10000) {
+            val other = repo.create(input.copy(name = "Other"))
+            val sibling = target.copy(number = target.number + 1)
+            val separate = target.copy(number = target.number + 2, uuid = other)
+            try {
+                val before = repo.log(id, Instant.parse("2020-01-01T00:00:00Z"))
+                val results = listOf(
+                    async(Dispatchers.IO) { manager.quickLog(target, session, { binding }, { true }) },
+                    async(Dispatchers.IO) { manager.quickLog(sibling, session, { binding }, { true }) },
+                    async(Dispatchers.IO) { manager.quickLog(separate, session, { binding.copy(uuid = other) }, { true }) },
+                    async(Dispatchers.IO) { repo.log(id, Instant.parse("2020-02-01T00:00:00Z")) }
+                )
+                check(repo.deleteLog(before))
+                val logs = results.awaitAll()
+                assertEquals(4, logs.distinct().size)
+                assertEquals(setOf(logs[0], logs[1], logs[3]), repo.observeLogs(id).first().map { it.id }.toSet())
+                assertEquals(logs[2], repo.observeLogs(other).first().single().id)
+                val entered = CompletableDeferred<Unit>()
+                val release = CompletableDeferred<Unit>()
+                val pending = async(Dispatchers.IO) {
+                    runCatching {
+                        manager.quickLog(target, session, { entered.complete(Unit); release.await(); binding }, { true })
+                    }
+                }
+                entered.await()
+                manager.restore(Preview("empty", Backup(1000, "test", emptyList(), emptyList(), Settings())))
+                release.complete(Unit)
+                assertTrue(pending.await().isFailure)
+                val fresh = manager.state.first { it.session != null && it.session !== session }.session!!
+                assertEquals(Notice.Missing, manager.resolve(fresh, id))
+                assertEquals(4, manager.inspect(null).value.logs.size)
+                manager.deleteCopy()
+            } finally {
+                Feedback.clear(sibling.number)
+                Feedback.clear(separate.number)
+            }
+        }
+        Unit
+    }
+
+    @Test fun removalDuringBindingReadMustRejectTheTap() = runBlocking {
+        var installed = true
+        assertFalse(manager.canOpen(target, session, { installed = false; binding }, { installed }))
+        installed = true
+        val result = runCatching {
+            manager.quickLog(target, session, {
+                // Model the host removing the instance during the suspending state read.
+                installed = false
+                binding
+            }, { installed })
+        }
+        assertTrue("removed widget committed a log", result.isFailure)
+        assertTrue(repo.observeLogs(id).first().isEmpty())
+    }
+
     @Test fun staleActionsAndInactiveTargetsCannotCommit() = runBlocking {
         suspend fun reject(value: Binding, owned: Boolean = true) {
             assertTrue(runCatching { manager.quickLog(target, session, { value }, { owned }) }.isFailure)

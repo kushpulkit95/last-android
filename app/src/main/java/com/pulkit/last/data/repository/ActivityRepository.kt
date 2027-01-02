@@ -81,11 +81,12 @@ internal class ActivityRepository(
     suspend fun log(activityId: String, input: LogInput): String =
         insertLog(activityId, input.resolve(clock.instant()), input.trimmedNote)
 
-    internal suspend fun guardedQuickLog(activityId: String, feedback: () -> Unit, validate: suspend () -> Unit) =
-        insertLog(activityId, clock.instant().atZone(zone()), null, validate, feedback)
+    internal suspend fun guardedQuickLog(activityId: String, feedback: () -> Unit,
+        stillValid: () -> Boolean, validate: suspend () -> Unit) =
+        insertLog(activityId, clock.instant().atZone(zone()), null, validate, feedback, stillValid)
 
     private suspend fun insertLog(activityId: String, local: ZonedDateTime, note: String?,
-        validate: suspend () -> Unit = {}, feedback: () -> Unit = {}): String {
+        validate: suspend () -> Unit = {}, feedback: () -> Unit = {}, stillValid: () -> Boolean = { true }): String {
         val log = ActivityLogEntity(
             id = UUID.randomUUID().toString(),
             activityId = activityId,
@@ -97,7 +98,7 @@ internal class ActivityRepository(
         mutations.write {
             validate()
             require(log.occurredAt <= clock.millis())
-            dao.logIfActive(log)
+            dao.logIfActive(log, stillValid)
             runCatching(feedback)
             committed(activityId)
         }

@@ -95,7 +95,7 @@ class WidgetConfigurationActivity : ComponentActivity() {
 @Composable
 internal fun ColumnScope.Picker(options: Choices, save: Save, confirm: (Tracked) -> Unit, open: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    var selection by rememberSaveable(options.original) { mutableStateOf(options.original) }
+    var selection by rememberSaveable(options.original) { mutableStateOf(options.original.uuid) }
     val selected = preselect(options.rows, selection)
     val enabled = save == Save.Idle || save == Save.Error
     LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(ItemGap)) {
@@ -133,7 +133,7 @@ internal fun ColumnScope.Picker(options: Choices, save: Save, confirm: (Tracked)
         Modifier.fillMaxWidth().padding(vertical = ItemGap).heightIn(min = 48.dp),
         enabled = enabled && selected != null, colors = ButtonDefaults.buttonColors(
             containerColor = colors.onSurface, contentColor = colors.surface)) {
-        Text(if (options.original == null) "Add widget" else "Save widget")
+        Text(if (options.original.uuid == null) "Add widget" else "Save widget")
     }
 }
 

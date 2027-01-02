@@ -13,7 +13,7 @@ import com.pulkit.last.backup.Session
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 
-internal data class Choices(val session: Session, val original: String?, val settings: Settings,
+internal data class Choices(val session: Session, val original: Binding, val settings: Settings,
     val rows: List<Tracked>)
 
 internal fun sortedChoices(settings: Settings, rows: List<ActivityEntity>,
@@ -37,7 +37,7 @@ internal class WidgetConfiguration(private val app: Application, private val num
         flow {
             emit(null)
             if (session == null) return@flow
-            val original = Bindings.read(app, id)
+            val original = Bindings.current(app, id)
             val repo = manager.activities(session)
             emitAll(combine(repo.observe(), repo.observeStats(flowOf(repo.today())),
                 manager.preferences(session).data) { rows, stats, settings ->
@@ -83,14 +83,14 @@ internal suspend fun commitBinding(app: Application, id: androidx.glance.GlanceI
         check(manager.state.value.session === session && owned())
         check(manager.activities(session).resolveWidget(selected.id) == selected)
         val previous = Bindings.current(app, id)
-        check(previous.uuid == options.original)
+        check(previous == options.original && owned() && manager.state.value.session === session)
         Bindings.set(app, id, selected.id, generation)
         try {
             check(owned())
             publish()
             Feedback.clear(GlanceAppWidgetManager(app).getAppWidgetId(id))
         } catch (failure: Exception) {
-            Bindings.set(app, id, if (owned()) options.original else null, previous.generation)
+            Bindings.set(app, id, if (owned()) previous.uuid else null, previous.generation)
             throw failure
         }
     }

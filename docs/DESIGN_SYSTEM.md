@@ -81,3 +81,6 @@ Preserve all four accepted sizes, Doto masks, registry tint and system-driven su
 
 ## M6.2 Back behaviour after physical review
 Keep the same Details and History visuals. A widget visit ends directly from Details via the system gesture or top back control. Full History returns to Details first. Dismiss a modal before its underlying screen. In-app Details continues to return to the dashboard.
+
+## M6.3 interaction audit
+Keep the accepted responsive layouts and system appearance. Body and plus have distinct click targets. Only the initiating instance shows the temporary checkmark after persistence. It remains tappable. Unavailable states have no logging control. Host scheduling can shorten or prolong visible feedback. The independent Details visit keeps normal modal and History Back behaviour.
