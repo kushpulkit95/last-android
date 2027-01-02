@@ -78,5 +78,5 @@ dependencies {
     androidTestImplementation(libs.androidx.junit)
     "isolatedImplementation"(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
-    debugImplementation(libs.androidx.glance.appwidget)
+    implementation(libs.androidx.glance.appwidget)
 }

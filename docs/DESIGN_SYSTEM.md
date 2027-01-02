@@ -70,3 +70,17 @@ BACKUP. uses “Your history belongs to you.” and grouped Local Data, Backup & Res
 
 ## M5.3 audit
 Retain the accepted Backup screen. Capacity or clock errors use the existing feedback dialog. Counts remain visible when size exceeds the supported limit. A failed safety snapshot explains why replacement was stopped. Keep unencrypted export and local recovery disclosures visible.
+
+## M6.1 production widget
+Keep the M1 rounded white and #1B1B1B surfaces. The picker follows app appearance, while the module preview and widget use system appearance. Use the registry pixel mask with contrast-adjusted activity tint and a locally measured Doto mask bounded to 384 by 128 pixels. Use two digits minimum, a dash pair for never and an accessible elapsed label. M6.1 used a disabled plus until interaction support arrived.
+
+Glance responsive thresholds in dp are compact 110 by 96 (default target 2 by 2), slim 230 by 48, expanded 230 by 96 and minimal 110 by 48. Compact stacks identity, counter and last date. Slim fits these horizontally. Expanded adds weekly frequency. Minimal prioritises name and elapsed state. Launcher cells, truncation, host padding and live theme updates need physical review. Older hosts may need a fresh render for tints.
+
+## M6.2 widget controls
+Preserve all four accepted sizes, Doto masks, registry tint and system-driven surfaces. Use a 38 dp monochrome circle in the same 48 dp area. Invert ink and surface for both the plus and the tick. Only the initiating circle changes after commit. The tick still offers Log again. Target 1.7 seconds from commit with actual display time dependent on the launcher. No body touch triggers a log. An uncertain failure uses a short generic message with no activity details.
+
+## M6.2 Back behaviour after physical review
+Keep the same Details and History visuals. A widget visit ends directly from Details via the system gesture or top back control. Full History returns to Details first. Dismiss a modal before its underlying screen. In-app Details continues to return to the dashboard.
+
+## M6.3 interaction audit
+Keep the accepted responsive layouts and system appearance. Body and plus have distinct click targets. Only the initiating instance shows the temporary checkmark after persistence. It remains tappable. Unavailable states have no logging control. Host scheduling can shorten or prolong visible feedback. The independent Details visit keeps normal modal and History Back behaviour.

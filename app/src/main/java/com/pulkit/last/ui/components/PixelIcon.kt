@@ -124,6 +124,9 @@ internal object IconRegistry {
         pixelPaths.mapValues { it.value.keys - "circle" }
 
     private val choices = categories.values.flatten().toSet()
+    fun spriteRows(key: String): List<String>? = originals[key]?.rows?.toList()
+    fun vectorPath(key: String) = paths.getValue(resolve(key))
+
     fun activityKey(key: String) = if (key in choices) key else "circle"
 
     fun resolve(key: String): String = if (key in originals || key in paths) key else "circle"

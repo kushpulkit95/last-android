@@ -11,5 +11,6 @@ class LastApplication : Application() {
 
 internal class AppContainer(application: Application) {
     private val database = Room.databaseBuilder(application, LastDatabase::class.java, "last.db").build()
-    val backups = BackupManager(application, database, StoredSettings(application))
+    val widgets = com.pulkit.last.widget.WidgetSync(application)
+    val backups = BackupManager(application, database, StoredSettings(application), changed = widgets::changed)
 }

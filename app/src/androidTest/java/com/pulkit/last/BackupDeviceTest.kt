@@ -1,9 +1,17 @@
 package com.pulkit.last
 
+import androidx.datastore.preferences.preferencesDataStore
 import androidx.room.Room
 import androidx.room.withTransaction
 import androidx.test.platform.app.InstrumentationRegistry
 import com.pulkit.last.backup.*
+import com.pulkit.last.widget.resolveWidget
+import com.pulkit.last.widget.Tracked
+import com.pulkit.last.widget.Notice
+import com.pulkit.last.widget.Bindings
+import com.pulkit.last.widget.glanceId
+import com.pulkit.last.widget.quickLog
+import com.pulkit.last.widget.Target
 import com.pulkit.last.data.local.LastDatabase
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.flow.first
@@ -16,6 +24,8 @@ import java.io.File
 import java.io.IOException
 import java.util.UUID
 
+internal val android.content.Context.regressionStore by preferencesDataStore("regression")
+
 class BackupDeviceTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext.also {
         check(it.packageName == "com.pulkit.last.isolated")
@@ -25,7 +35,7 @@ class BackupDeviceTest {
     private val dir = File(context.noBackupFilesDir, if (phase == null) UUID.randomUUID().toString() else "death-test")
     private val db = if (phase == null) Room.inMemoryDatabaseBuilder(context, LastDatabase::class.java).build()
         else Room.databaseBuilder(context, LastDatabase::class.java, "death-test.db").build()
-    private val settings = StoredSettings(context)
+    private val settings = StoredSettings(context, context.regressionStore)
     private val live = LocalData(db, settings, "test")
     private val a = "00000000-0000-4000-8000-000000000001"
     private val b = "00000000-0000-4000-8000-000000000002"
@@ -44,6 +54,9 @@ class BackupDeviceTest {
 
     private suspend fun verify(value: Backup) {
         check(live.snapshot().copy(createdAt = value.createdAt) == value)
+        val rendered = ActivityRepository(db.activities()).resolveWidget(a)
+        if (value == old) check((rendered as Tracked).stats.totalCount == old.logs.size)
+        if (value == empty) check(rendered == Notice.Missing)
     }
 
     @Test fun portableClockPolicyAndPrivateReplay() = runBlocking {
@@ -199,18 +212,41 @@ class BackupDeviceTest {
     // With -e boundary, stop the isolated process externally while it waits at a durable boundary.
     @Test fun durableReplay() = runBlocking {
         val service = Recovery(live, files)
+        val synthetic = context.glanceId(-190000063)
         if (phase?.startsWith("read") == true) {
             val committed = phase == "readCommitted"
             check(service.recover() == if (committed) Decision.COMMITTED else Decision.PREPARED)
             verify(if (committed) empty else old)
             if (committed) check(decodeBackup(files.read("previous")).preferences == old.preferences)
             check(service.recover() == null)
+            if (args.getString("widgetAudit") == "yes") {
+                val app = context.applicationContext as LastApplication
+                val manager = BackupManager(app, db, settings, dir)
+                manager.awaitStartup()
+                val session = checkNotNull(manager.state.value.session)
+                val binding = Bindings.current(context, synthetic)
+                check(binding.uuid == a && session.epoch == "replacement-$committed")
+                val stale = Target(-190000063, a, binding.generation, "prior")
+                check(runCatching { manager.quickLog(stale, session, { binding }, { true }) }.isFailure)
+                verify(if (committed) empty else old)
+                Bindings.set(context, synthetic, null)
+            }
         } else {
             service.recover()
             service.restore(old)
+            if (phase != null && args.getString("widgetAudit") == "yes") {
+                Bindings.set(context, synthetic, a)
+                // Simulate the private marker that BackupManager writes before PREPARED.
+                files.publish("widgetEpoch", ("replacement-" + (phase == "Committed")).encodeToByteArray())
+            }
             fun interrupt() {
                 if (phase == null) throw InterruptedException()
                 File(dir, "waiting").writeText(phase)
+                if (args.getString("terminateIsolated") == "yes") {
+                    check(phase == "Prepared" || phase == "Committed")
+                    check(android.app.Application.getProcessName() == "com.pulkit.last.isolated")
+                    android.os.Process.killProcess(android.os.Process.myPid())
+                }
                 Thread.sleep(60000)
                 error("Expected external stop")
             }

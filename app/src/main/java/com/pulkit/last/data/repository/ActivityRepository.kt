@@ -44,8 +44,12 @@ internal class ActivityRepository(
     private val dao: ActivityDao,
     private val clock: Clock = Clock.systemUTC(),
     private val mutations: com.pulkit.last.backup.Session = com.pulkit.last.backup.Session(),
+    private val changed: (String) -> Unit = {},
     private val zone: () -> ZoneId = { ZoneId.systemDefault() }
 ) {
+    // Presentation failure must never turn a committed write into a retry.
+    private fun committed(id: String) { runCatching { changed(id) } }
+
     fun observe(archived: Boolean = false) = dao.observe(archived)
 
     fun today(inZone: ZoneId = zone()): LocalDate = clock.instant().atZone(inZone).toLocalDate()
@@ -63,6 +67,8 @@ internal class ActivityRepository(
     fun observeActivity(id: String) = dao.observeActivity(id)
     fun observeLogs(activityId: String) = dao.observeLogs(activityId)
 
+    suspend fun statsFor(id: String, date: LocalDate) = calculateStats(dao.daysFor(id), date)
+
     fun observeStats(today: Flow<LocalDate>) = combine(dao.observeDays(), today) { rows, date ->
         rows.groupBy { it.activityId }.mapValues { calculateStats(it.value, date) }
     }.flowOn(Dispatchers.Default)
@@ -75,7 +81,12 @@ internal class ActivityRepository(
     suspend fun log(activityId: String, input: LogInput): String =
         insertLog(activityId, input.resolve(clock.instant()), input.trimmedNote)
 
-    private suspend fun insertLog(activityId: String, local: ZonedDateTime, note: String?): String {
+    internal suspend fun guardedQuickLog(activityId: String, feedback: () -> Unit,
+        stillValid: () -> Boolean, validate: suspend () -> Unit) =
+        insertLog(activityId, clock.instant().atZone(zone()), null, validate, feedback, stillValid)
+
+    private suspend fun insertLog(activityId: String, local: ZonedDateTime, note: String?,
+        validate: suspend () -> Unit = {}, feedback: () -> Unit = {}, stillValid: () -> Boolean = { true }): String {
         val log = ActivityLogEntity(
             id = UUID.randomUUID().toString(),
             activityId = activityId,
@@ -84,7 +95,13 @@ internal class ActivityRepository(
             recordedZoneId = local.zone.id,
             note = note
         )
-        mutations.write { dao.logIfActive(log) }
+        mutations.write {
+            validate()
+            require(log.occurredAt <= clock.millis())
+            dao.logIfActive(log, stillValid)
+            runCatching(feedback)
+            committed(activityId)
+        }
         return log.id
     }
 
@@ -99,29 +116,36 @@ internal class ActivityRepository(
         } else resolved.toInstant().toEpochMilli()
         if (millis > now.toEpochMilli()) throw InvalidLogTime("Future log time")
         return mutations.write { dao.editLog(original.id, original.activityId, original.recordedZoneId,
-            millis, resolved.toLocalDate().toString(), input.trimmedNote) == 1 }
+            millis, resolved.toLocalDate().toString(), input.trimmedNote) == 1 }.also { if (it) committed(original.activityId) }
     }
 
-    suspend fun deleteLog(logId: String): Boolean = mutations.write { dao.deleteLog(logId) == 1 }
+    suspend fun deleteLog(logId: String): Boolean = mutations.write {
+        val owner = dao.owner(logId) ?: return@write false
+        (dao.deleteLog(logId) == 1).also { if (it) committed(owner) }
+    }
 
     suspend fun create(input: ActivityInput): String {
         input.validate()
         val id = UUID.randomUUID().toString()
         mutations.write { dao.insert(ActivityEntity(id, input.name.trim(), input.iconKey, input.colorKey,
             input.days, clock.millis())) }
+        committed(id)
         return id
     }
 
     suspend fun edit(id: String, input: ActivityInput) {
         input.validate()
         mutations.write { check(dao.edit(id, input.name.trim(), input.iconKey, input.colorKey, input.days) == 1) }
+        committed(id)
     }
 
     suspend fun setArchived(id: String, archived: Boolean) {
         mutations.write { check(dao.setArchived(id, archived) == 1) }
+        committed(id)
     }
 
     suspend fun delete(id: String) {
         mutations.write { check(dao.delete(id) == 1) }
+        committed(id)
     }
 }

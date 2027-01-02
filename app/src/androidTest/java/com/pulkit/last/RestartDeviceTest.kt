@@ -23,6 +23,7 @@ class RestartDeviceTest {
         val manager = app.container.backups
         val session = runBlocking { manager.state.first { it.session != null }.session!! }
         val repository = manager.activities(session)
+        val prior = runBlocking { manager.preferences(session).data.first() }
         val phase = InstrumentationRegistry.getArguments().getString("restart")
         val input = ActivityInput("Restart fixture", "book", "purple", "13")
         val occurrence = Instant.parse("2024-02-29T12:00:00Z")
@@ -59,7 +60,7 @@ class RestartDeviceTest {
         ui.onAllNodes(hasSetTextAction())[1].assertTextContains("13")
         runBlocking {
             repository.delete(row.id)
-            manager.preferences(session).update { Settings() }
+            manager.preferences(session).update { if (phase == null) prior else Settings() }
         }
     }
 }

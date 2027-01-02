@@ -46,3 +46,14 @@ Before loading all rows, Room checks counts and the combined byte length of name
 Restoration never evicts data to fit a limit. If a complete existing snapshot cannot fit, validate or round-trip, stop before PREPARED and leave both stores and the retained copy untouched. Recovery of prepared operations uses the same verified v1 representation and ignores the current clock. Do not tighten replay limits for outstanding journals in future versions. The storage headroom check is separate from the document limits.
 
 Tests isolate the combined count rule at 39,999, 40,000 and 40,001. The phone tested actual indented UTF-8 with multiline Unicode notes at 8,388,607, 8,388,608 and 8,388,609 bytes, an oversized current dataset, retained copy preservation and clock rollback. Both real process-stop checks were repeated successfully. These checks do not simulate physical power loss.
+
+## Widget boundary (M6.1)
+Glance bindings are private per-installation state outside Room and portable preferences. Neither export nor restore transfers launcher IDs or rewrites widget selections. After replacement the next render resolves the same UUID against the current session. Missing rows offer configuration. Restoring that UUID can reconnect it. An existing host image may remain until refreshed.
+
+## M6.2 action validity across replacement
+The shared session mutex guards widget actions and restore. Before a restore can reach PREPARED, publish a fresh random widgetEpoch in the private no-backup journal directory. Keep it through cleanup, rollback and committed replay. Actions rendered with a previous epoch cannot write to the restored session even when an activity UUID survives. The epoch can change on an aborted preparation. The previous activity data remains authoritative in that case.
+
+Refresh the installed set at invalidation and after restore or recovery, including reversal from the private copy. A cached tile may outlive its validity. Action checks consult the current session and never rely on that image. Refresh errors cannot reverse a transaction or cause log replay. Portable JSON v1 excludes instance IDs, binding generations, feedback and epoch. Test restores use a separate Room database, preference store and journal directory.
+
+## Widget recovery verification (M6.3)
+Widget bindings stay device-local and outside portable JSON v1. Revalidate against the recovered database and invalidate old action epochs. Separate isolated process terminations after Room replacement under PREPARED and after COMMITTED before publication recovered the old and new snapshots respectively. The harness staged the replacement epoch in a test journal and checked binding retention, stale action rejection and idempotent replay. These tests do not simulate sudden power loss. Portable JSON is unencrypted and provider durability is outside the app's control.

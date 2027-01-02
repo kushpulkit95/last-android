@@ -106,8 +106,10 @@ internal interface ActivityDao {
     suspend fun insertLog(log: ActivityLogEntity)
 
     @Transaction
-    suspend fun logIfActive(log: ActivityLogEntity) {
+    suspend fun logIfActive(log: ActivityLogEntity, stillValid: () -> Boolean) {
         check(isActive(log.activityId)) { "Activity is missing or archived" }
+        // The external owner can disappear while Room waits for its transaction.
+        check(stillValid())
         insertLog(log)
     }
 
@@ -117,6 +119,9 @@ internal interface ActivityDao {
     """)
     suspend fun editLog(logId: String, activityId: String, zone: String,
                         millis: Long, date: String, note: String?): Int
+
+    @Query("SELECT activityId FROM activity_logs WHERE id = :logId")
+    suspend fun owner(logId: String): String?
 
     @Query("DELETE FROM activity_logs WHERE id = :logId")
     suspend fun deleteLog(logId: String): Int
@@ -129,6 +134,12 @@ internal interface ActivityDao {
         FROM activity_logs GROUP BY activityId, recordedDate
     """)
     fun observeDays(): Flow<List<DailyLogs>>
+
+    @Query("""
+        SELECT activityId, recordedDate, MAX(occurredAt) AS latestMillis, COUNT(*) AS count
+        FROM activity_logs WHERE activityId = :id GROUP BY activityId, recordedDate
+    """)
+    suspend fun daysFor(id: String): List<DailyLogs>
 }
 
 @Database(entities = [ActivityEntity::class, ActivityLogEntity::class], version = 1, exportSchema = true)
