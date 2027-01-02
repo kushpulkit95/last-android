@@ -46,3 +46,6 @@ Before loading all rows, Room checks counts and the combined byte length of name
 Restoration never evicts data to fit a limit. If a complete existing snapshot cannot fit, validate or round-trip, stop before PREPARED and leave both stores and the retained copy untouched. Recovery of prepared operations uses the same verified v1 representation and ignores the current clock. Do not tighten replay limits for outstanding journals in future versions. The storage headroom check is separate from the document limits.
 
 Tests isolate the combined count rule at 39,999, 40,000 and 40,001. The phone tested actual indented UTF-8 with multiline Unicode notes at 8,388,607, 8,388,608 and 8,388,609 bytes, an oversized current dataset, retained copy preservation and clock rollback. Both real process-stop checks were repeated successfully. These checks do not simulate physical power loss.
+
+## Widget boundary (M6.1)
+Glance bindings are private per-installation state outside Room and portable preferences. Neither export nor restore transfers launcher IDs or rewrites widget selections. After replacement the next render resolves the same UUID against the current session. Missing rows offer configuration. Restoring that UUID can reconnect it. An existing host image may remain until refreshed.

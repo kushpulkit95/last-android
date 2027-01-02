@@ -70,3 +70,8 @@ BACKUP. uses “Your history belongs to you.” and grouped Local Data, Backup & Res
 
 ## M5.3 audit
 Retain the accepted Backup screen. Capacity or clock errors use the existing feedback dialog. Counts remain visible when size exceeds the supported limit. A failed safety snapshot explains why replacement was stopped. Keep unencrypted export and local recovery disclosures visible.
+
+## M6.1 production widget
+Keep the M1 rounded white and #1B1B1B surfaces. The picker follows app appearance, while the module preview and widget use system appearance. Use the registry pixel mask with contrast-adjusted activity tint and a locally measured Doto mask bounded to 384 by 128 pixels. Use two digits minimum, a dash pair for never and an accessible elapsed label. Keep the subdued 38 dp plus in a 48 dp area inactive.
+
+Glance responsive thresholds in dp are compact 110 by 96 (default target 2 by 2), slim 230 by 48, expanded 230 by 96 and minimal 110 by 48. Compact stacks identity, counter and last date. Slim fits these horizontally. Expanded adds weekly frequency. Minimal prioritises name and elapsed state. Launcher cells, truncation, host padding and live theme updates need physical review. Older hosts may need a fresh render for tints.

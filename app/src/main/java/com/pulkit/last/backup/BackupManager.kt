@@ -43,6 +43,9 @@ internal class BackupManager(private val app: Application, private val db: LastD
 
     private val starting = AtomicBoolean()
     private val exporting = AtomicBoolean()
+    private val startup = CompletableDeferred<Unit>()
+    suspend fun awaitStartup() = startup.await()
+
     init { start() }
 
     fun start() {
@@ -56,6 +59,7 @@ internal class BackupManager(private val app: Application, private val db: LastD
                     status.value = SessionState(error = true)
                 } finally {
                     starting.set(false)
+                    startup.complete(Unit)
                 }
             }
         }

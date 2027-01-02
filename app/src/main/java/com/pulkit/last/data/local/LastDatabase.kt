@@ -129,6 +129,12 @@ internal interface ActivityDao {
         FROM activity_logs GROUP BY activityId, recordedDate
     """)
     fun observeDays(): Flow<List<DailyLogs>>
+
+    @Query("""
+        SELECT activityId, recordedDate, MAX(occurredAt) AS latestMillis, COUNT(*) AS count
+        FROM activity_logs WHERE activityId = :id GROUP BY activityId, recordedDate
+    """)
+    suspend fun daysFor(id: String): List<DailyLogs>
 }
 
 @Database(entities = [ActivityEntity::class, ActivityLogEntity::class], version = 1, exportSchema = true)

@@ -14,6 +14,8 @@ Monthly navigation, Monday-first, All or multiple selected activity filters; one
 Light/dark/system, grid/list, sort, haptics, archived activities, JSON export/import, About. Use system file picker. Validate entire backup before confirmation; replace all records and persistent preferences with interruption recovery, no merge. Invalid or unsupported backup leaves data untouched. Explain replacement and recommend exporting current data first. Include preferences, pins and manual order. Exclude widget instance IDs and derived statistics. No automatic cloud backup.
 
 ## Widget
+M6.1 replaces the M1 demo. Select one active UUID per instance in Home order. Confirm to bind or go back to cancel. An empty collection offers Open LAST. A supported launcher can reopen configuration with the previous active choice selected. An unbound, missing or archived target offers configuration without silently choosing a replacement. Multiple widgets can share a target. The body currently opens the app. The disabled plus cannot write logs. The following interaction targets are deferred to M6.2.
+
 Single activity, multiple independently configured instances; name, elapsed days, week count and plus. Tap body opens details, plus logs without opening app. Refresh after writes and on best-effort date changes. Missing/archived activity displays reconfiguration guidance. Prototype typography early. No guarantee of exact Nothing styling or midnight refresh.
 
 ## Deferred

@@ -1,0 +1,8 @@
+<resources>
+    <string name="widget_description">See when you last logged a chosen activity.</string>
+    <color name="widget_surface">#FFFFFF</color>
+    <color name="widget_ink">#111111</color>
+    <color name="widget_line">#E0E0E0</color>
+    <color name="widget_action">#DDDDDD</color>
+    <color name="widget_muted">#555555</color>
+</resources>

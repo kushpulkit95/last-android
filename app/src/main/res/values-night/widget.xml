@@ -2,5 +2,6 @@
     <color name="widget_surface">#1B1B1B</color>
     <color name="widget_ink">#F5F5F5</color>
     <color name="widget_line">#1B1B1B</color>
-    <color name="widget_action">#FF343B</color>
+    <color name="widget_action">#444444</color>
+    <color name="widget_muted">#C2C2C2</color>
 </resources>

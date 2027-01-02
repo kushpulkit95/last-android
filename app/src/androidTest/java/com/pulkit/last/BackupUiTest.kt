@@ -1,6 +1,11 @@
 package com.pulkit.last
 
 import android.net.Uri
+import android.appwidget.AppWidgetManager
+import android.content.Intent
+import androidx.glance.appwidget.GlanceAppWidgetManager
+import com.pulkit.last.data.repository.ActivityInput
+import com.pulkit.last.widget.*
 import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.activity.result.ActivityResultRegistry
 import androidx.activity.result.ActivityResultRegistryOwner
@@ -46,6 +51,12 @@ class BackupUiTest {
     @Test fun validationCancellationExportAndConfirmedSwap() {
         check(app.packageName == "com.pulkit.last.isolated")
         val session = runBlocking { manager.state.first { it.session != null }.session!! }
+        val widget = checkNotNull(GlanceAppWidgetManager(app).getGlanceIdBy(
+            Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, -190000009)))
+        val activity = runBlocking {
+            manager.activities(session).create(ActivityInput("Binding fixture", "book", "blue"))
+                .also { Bindings.set(app, widget, it) }
+        }
         val model = HomeViewModel(manager.activities(session), manager.preferences(session))
         val folder = File(app.cacheDir, "fixtures").apply { mkdirs() }
         val file = File(folder, "synthetic.json")
@@ -79,6 +90,7 @@ class BackupUiTest {
         node("OK").performClick()
         waitFor("VALIDATED")
         val exported = decodeBackup(file.readBytes())
+        check(listOf("activity_uuid", "-190000009").none { file.readText().contains(it) })
         check(runBlocking { manager.summary.first().exported } != null)
         check(manager.state.value.session === session)
         ui.onNode(hasText("Restore backup") and hasClickAction()).performScrollTo().performClick()
@@ -87,10 +99,16 @@ class BackupUiTest {
         runBlocking {
             check(manager.preferences(restored).data.first() == incoming.preferences)
             check(runCatching { manager.preferences(session).update { Settings() } }.isFailure)
+            check(Bindings.read(app, widget) == activity)
+            check(manager.resolve(restored, activity) == Notice.Missing)
+            check(manager.resolve(session, activity) == Notice.Recovering)
             manager.export(uri, true)
             check(decodeBackup(file.readBytes()).preferences == exported.preferences)
             manager.restore(manager.inspect(null))
-            manager.state.first { it.session != null && it.session !== restored }
+            val recovered = manager.state.first { it.session != null && it.session !== restored }.session!!
+            check((manager.resolve(recovered, Bindings.read(app, widget)) as Tracked).id == activity)
+            ActivityWidget().onDelete(app, widget)
+            manager.activities(recovered).delete(activity)
             manager.deleteCopy()
             check(manager.summary.first().previous == null)
             manager.acknowledge()

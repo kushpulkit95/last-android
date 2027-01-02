@@ -63,6 +63,8 @@ internal class ActivityRepository(
     fun observeActivity(id: String) = dao.observeActivity(id)
     fun observeLogs(activityId: String) = dao.observeLogs(activityId)
 
+    suspend fun statsFor(id: String, date: LocalDate) = calculateStats(dao.daysFor(id), date)
+
     fun observeStats(today: Flow<LocalDate>) = combine(dao.observeDays(), today) { rows, date ->
         rows.groupBy { it.activityId }.mapValues { calculateStats(it.value, date) }
     }.flowOn(Dispatchers.Default)
