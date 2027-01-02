@@ -48,7 +48,8 @@ private enum class Tab(val icon: String) {
 }
 
 @Composable
-internal fun LastApp(model: HomeViewModel, backups: com.pulkit.last.backup.BackupManager? = null) {
+internal fun LastApp(model: HomeViewModel, backups: com.pulkit.last.backup.BackupManager? = null,
+    widgetDestination: String? = null, exitWidget: () -> Unit = {}) {
     val error by model.preferenceError.collectAsStateWithLifecycle()
     error?.let {
         AlertDialog(onDismissRequest = { model.preferenceError.value = null },
@@ -79,7 +80,7 @@ internal fun LastApp(model: HomeViewModel, backups: com.pulkit.last.backup.Backu
     }
     RefreshCalendarDate(model)
     Surface(color = MaterialTheme.colorScheme.background) {
-        NavHost(nav, startDestination = "tabs",
+        NavHost(nav, startDestination = widgetDestination?.let { "details/$it" } ?: "tabs",
             modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             composable("tabs") {
                 MainTabs(model, tab, { tab = it }, host, { nav.navigate(it) }) { id ->
@@ -94,9 +95,11 @@ internal fun LastApp(model: HomeViewModel, backups: com.pulkit.last.backup.Backu
             for (route in listOf("details", "history")) {
                 composable("$route/{id}") { entry ->
                     val id = entry.arguments?.getString("id").orEmpty()
+                    val widgetRoot = widgetDestination != null && route == "details"
+                    if (widgetRoot) BackHandler(onBack = exitWidget)
                     ActivityDestination(id, route == "history", model, host,
-                        back = { nav.navigateUp() },
-                        missing = { nav.popBackStack("tabs", false) },
+                        back = { if (widgetRoot) exitWidget() else nav.navigateUp() },
+                        missing = { if (widgetDestination != null) exitWidget() else nav.popBackStack("tabs", false) },
                         viewAll = { history(id) })
                 }
             }

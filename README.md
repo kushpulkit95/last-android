@@ -6,7 +6,7 @@ A Nothing-inspired, offline-first Android activity tracker for irregular everyda
 ## Status
 M4 was accepted on 2027-01-02. All 33 JVM and 41 isolated device tests passed. M4 was merged and pushed at dad6927. M5.1 was accepted (67/67) at 231df56. M4 includes local activity management, one-tap logging with Undo, backdated entries, statistics, Calendar, Activity Details and full-screen history. The app runs offline without an account. Automatic backup is disabled. M5.2 passed the 11-step walkthrough, including five synthetic fixtures and matching restored counts and values.
 
-M5 merged at d1fc195. M6.1 introduces a single-activity Glance widget. Choose an active activity in the launcher configuration screen. Each instance remembers its own selection. The body opens LAST. and the grey plus is inactive. Data can remain stale until the launcher requests another update.
+M5 merged at d1fc195. M6.1 introduces a single-activity Glance widget. Choose an active activity in the launcher configuration screen. Each instance remembers its own selection. M6.1 passed all 11 practical checks at 99fb304. In M6.2 tap the body for Details or the plus to log once from the launcher. Back closes a widget visit to return to the launcher. Opening Details inside LAST. still returns to the dashboard. The checkmark is temporary and remains tappable. Each tap can add another entry. Check History if feedback is delayed. Android can defer refresh, particularly around midnight.
 
 ## Using LAST.
 - Home offers Grid and List, circular quick-log buttons and an outlined New Activity pill. Tap a card for Details, its icon for management or hold the plus to choose a date and time.

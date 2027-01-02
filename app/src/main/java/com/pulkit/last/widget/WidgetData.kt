@@ -30,15 +30,29 @@ internal fun Context.ownsWidget(id: Int): Boolean = id > 0 &&
     AppWidgetManager.getInstance(this).getAppWidgetInfo(id)?.provider ==
     ComponentName(this, ActivityWidgetReceiver::class.java)
 
+internal data class Binding(val uuid: String?, val generation: String = "legacy")
+
 internal object Bindings {
     private val key = stringPreferencesKey("activity_uuid")
+    private val version = stringPreferencesKey("binding_generation")
 
-    suspend fun read(context: Context, id: GlanceId) =
-        getAppWidgetState(context, PreferencesGlanceStateDefinition, id)[key]
+    suspend fun current(context: Context, id: GlanceId): Binding {
+        val data = getAppWidgetState(context, PreferencesGlanceStateDefinition, id)
+        return Binding(data[key], data[version] ?: "legacy")
+    }
 
-    suspend fun set(context: Context, id: GlanceId, uuid: String?) {
+    suspend fun read(context: Context, id: GlanceId) = current(context, id).uuid
+
+    suspend fun set(context: Context, id: GlanceId, uuid: String?,
+        generation: String = java.util.UUID.randomUUID().toString()) {
         updateAppWidgetState(context, id) {
-            if (uuid == null) it.remove(key) else it[key] = uuid
+            if (uuid == null) {
+                it.remove(key)
+                it.remove(version)
+            } else {
+                it[key] = uuid
+                it[version] = generation
+            }
         }
     }
 }

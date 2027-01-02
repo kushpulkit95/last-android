@@ -55,12 +55,14 @@ internal class WidgetConfiguration(private val app: Application, private val num
             try {
                 withContext(Dispatchers.IO) {
                     check(app.ownsWidget(number))
-                    val frame = Frame(selected, selected.art(app))
+                    val token = Target(number, selected.id, java.util.UUID.randomUUID().toString(), options.session.epoch)
+                    val frame = Frame(selected, selected.art(app), token)
                     val views = SnapshotWidget(frame, number).compose(app, id, system.getAppWidgetOptions(number))
-                    commitBinding(app, id, options, selected, { app.ownsWidget(number) }) {
+                    commitBinding(app, id, options, selected, { app.ownsWidget(number) }, token.generation) {
                         system.updateAppWidget(number, views)
                     }
                     refreshSession(number)
+                    runCatching { scheduleRollover(app) }
                 }
                 save.value = Save.Complete
             } catch (cancel: CancellationException) {
@@ -74,19 +76,21 @@ internal class WidgetConfiguration(private val app: Application, private val num
 
 // Rendering happens outside the gate. Validate again immediately before the two side effects.
 internal suspend fun commitBinding(app: Application, id: androidx.glance.GlanceId, options: Choices,
-    selected: Tracked, owned: () -> Boolean, publish: () -> Unit) {
+    selected: Tracked, owned: () -> Boolean, generation: String = java.util.UUID.randomUUID().toString(), publish: () -> Unit) {
     val manager = app.backups
     val session = options.session
     session.write {
         check(manager.state.value.session === session && owned())
         check(manager.activities(session).resolveWidget(selected.id) == selected)
-        check(Bindings.read(app, id) == options.original)
-        Bindings.set(app, id, selected.id)
+        val previous = Bindings.current(app, id)
+        check(previous.uuid == options.original)
+        Bindings.set(app, id, selected.id, generation)
         try {
             check(owned())
             publish()
+            Feedback.clear(GlanceAppWidgetManager(app).getAppWidgetId(id))
         } catch (failure: Exception) {
-            Bindings.set(app, id, if (owned()) options.original else null)
+            Bindings.set(app, id, if (owned()) options.original else null, previous.generation)
             throw failure
         }
     }

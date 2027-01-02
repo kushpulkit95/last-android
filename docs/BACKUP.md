@@ -49,3 +49,8 @@ Tests isolate the combined count rule at 39,999, 40,000 and 40,001. The phone te
 
 ## Widget boundary (M6.1)
 Glance bindings are private per-installation state outside Room and portable preferences. Neither export nor restore transfers launcher IDs or rewrites widget selections. After replacement the next render resolves the same UUID against the current session. Missing rows offer configuration. Restoring that UUID can reconnect it. An existing host image may remain until refreshed.
+
+## M6.2 action validity across replacement
+The shared session mutex guards widget actions and restore. Before a restore can reach PREPARED, publish a fresh random widgetEpoch in the private no-backup journal directory. Keep it through cleanup, rollback and committed replay. Actions rendered with a previous epoch cannot write to the restored session even when an activity UUID survives. The epoch can change on an aborted preparation. The previous activity data remains authoritative in that case.
+
+Refresh the installed set at invalidation and after restore or recovery, including reversal from the private copy. A cached tile may outlive its validity. Action checks consult the current session and never rely on that image. Refresh errors cannot reverse a transaction or cause log replay. Portable JSON v1 excludes instance IDs, binding generations, feedback and epoch. Test restores use a separate Room database, preference store and journal directory.

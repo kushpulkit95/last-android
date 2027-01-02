@@ -12,7 +12,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.security.MessageDigest
 
-internal class Session(private val mutex: Mutex = Mutex()) {
+internal class Session(private val mutex: Mutex = Mutex(), val epoch: String = "initial") {
     private var live = true
     fun invalidate() { live = false } // called under the same mutex
     suspend fun <T> write(block: suspend () -> T): T = mutex.withLock {

@@ -30,11 +30,14 @@ internal suspend fun exportDocument(bytes: ByteArray, open: () -> OutputStream?,
 }
 
 internal class BackupManager(private val app: Application, private val db: LastDatabase,
-    private val prefs: StoredSettings) {
+    private val prefs: StoredSettings,
+    private val directory: File = File(app.noBackupFilesDir, "restore"),
+    private val changed: (String?) -> Unit = {}
+) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val mutex = Mutex()
     private val local = LocalData(db, prefs, app.packageManager.getPackageInfo(app.packageName, 0).versionName.orEmpty())
-    private val files by lazy { Journal(File(app.noBackupFilesDir, "restore")) }
+    private val files by lazy { Journal(directory) }
     private val recovery by lazy { Recovery(local, files) }
     private val exported = longPreferencesKey("last_export_ms")
     private val revision = MutableStateFlow(0)
@@ -50,13 +53,16 @@ internal class BackupManager(private val app: Application, private val db: LastD
 
     fun start() {
         if (status.value.session != null || !starting.compareAndSet(false, true)) return
+        val retry = status.value.error
         status.value = SessionState()
         scope.launch {
             mutex.withLock {
                 try {
                     resume(recovery.recover())
+                    if (retry) notifyWidgets()
                 } catch (_: Exception) {
                     status.value = SessionState(error = true)
+                    notifyWidgets()
                 } finally {
                     starting.set(false)
                     startup.complete(Unit)
@@ -71,8 +77,12 @@ internal class BackupManager(private val app: Application, private val db: LastD
             Decision.PREPARED -> "Restore interrupted. Your previous data has been recovered."
             null -> fallback
         }
-        status.value = SessionState(Session(mutex), message = message)
+        val epoch = if (files.exists("widgetEpoch")) files.read("widgetEpoch").decodeToString() else "initial"
+        status.value = SessionState(Session(mutex, epoch), message = message)
+        if (decision != null || fallback != null) notifyWidgets()
     }
+
+    private fun notifyWidgets() { runCatching { changed(null) } }
 
     fun acknowledge() { status.update { it.copy(message = null) } }
 
@@ -80,10 +90,14 @@ internal class BackupManager(private val app: Application, private val db: LastD
         val old = status.value
         val session = old.session ?: return
         if (!status.compareAndSet(old, SessionState())) return
+        notifyWidgets()
         scope.launch {
             mutex.withLock {
                 session.invalidate()
                 try {
+                    // Invalidate rendered intents durably before PREPARED, including across process death.
+                    files.reserve(0)
+                    files.publish("widgetEpoch", java.util.UUID.randomUUID().toString().toByteArray())
                     recovery.restore(preview.value)
                     resume(Decision.COMMITTED)
                 } catch (failure: Exception) {
@@ -92,6 +106,7 @@ internal class BackupManager(private val app: Application, private val db: LastD
                             ?: "Restore could not be completed. Check local storage and retry.")
                     } catch (_: Exception) {
                         status.value = SessionState(error = true)
+                        notifyWidgets()
                     }
                 }
             }
@@ -105,13 +120,13 @@ internal class BackupManager(private val app: Application, private val db: LastD
         }
     }
 
-    fun activities(session: Session) = ActivityRepository(db.activities(), mutations = session)
+    fun activities(session: Session) = ActivityRepository(db.activities(), mutations = session, changed = changed)
 
     private fun previous() = decodeBackup(files.read("previous"), Long.MAX_VALUE)
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val summary = combine(db.invalidationTracker.createFlow("activities", "activity_logs"),
-        app.settingsStore.data, revision) { _, metadata, _ -> metadata[exported] }
+        prefs.store.data, revision) { _, metadata, _ -> metadata[exported] }
         .mapLatest { last ->
             mutex.withLock {
                 val counts = db.activities().backupCounts()
@@ -155,7 +170,7 @@ internal class BackupManager(private val app: Application, private val db: LastD
             val value = session.write { if (copy) previous() else local.snapshot().organised() }
             val bytes = value.portableBytes()
             exportDocument(bytes, { app.contentResolver.openOutputStream(uri, "wt") }) {
-                session.write { app.settingsStore.edit { it[exported] = System.currentTimeMillis() } }
+                session.write { prefs.store.edit { it[exported] = System.currentTimeMillis() } }
             }
         } finally {
             exporting.set(false)

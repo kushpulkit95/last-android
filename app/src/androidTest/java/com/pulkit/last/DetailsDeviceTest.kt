@@ -49,6 +49,63 @@ class DetailsDeviceTest {
         awaitText("This Week")
     }
 
+    @Test fun widgetRootsExitWithoutDashboardAndHistoryPopsFirst() {
+        val first = runBlocking { repo.create(ActivityInput("Read", "book", "blue")) }
+        val second = runBlocking { repo.create(ActivityInput("Walk", "book", "blue")) }
+        val log = runBlocking { repo.log(second) }
+        val incoming = androidx.compose.runtime.mutableStateOf(first)
+        var exits = 0
+        ui.setContent {
+            LASTTheme {
+                androidx.compose.runtime.key(incoming.value) {
+                    LastApp(model, widgetDestination = incoming.value) { exits++ }
+                }
+            }
+        }
+        awaitText("This Week")
+        text("Read").assertExists()
+        ui.runOnIdle { incoming.value = second }
+        awaitText("Walk")
+        ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("View All History"))
+        text("View All History").performClick()
+        awaitText("HISTORY.")
+        androidx.test.espresso.Espresso.pressBack()
+        awaitText("View All History")
+        assertEquals(0, exits)
+        icon("Back").performClick()
+        ui.runOnIdle { assertEquals(1, exits) }
+        androidx.test.espresso.Espresso.pressBack()
+        ui.runOnIdle { assertEquals(2, exits) }
+        icon("Manage Read").assertDoesNotExist()
+        assertTrue(runBlocking { repo.observeLogs(first).first().isEmpty() })
+        assertEquals(log, runBlocking { repo.observeLogs(second).first().single().id })
+    }
+
+    @Test fun widgetVisitRestoresHistoryAndNextVisitStartsAtDetails() {
+        val id = runBlocking { repo.create(ActivityInput("Read", "book", "blue")).also { repo.log(it) } }
+        val restoration = androidx.compose.ui.test.junit4.StateRestorationTester(ui)
+        val visit = androidx.compose.runtime.mutableIntStateOf(0)
+        var exits = 0
+        restoration.setContent {
+            LASTTheme {
+                androidx.compose.runtime.key(visit.intValue) {
+                    LastApp(model, widgetDestination = id) { exits++ }
+                }
+            }
+        }
+        awaitText("This Week")
+        ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("View All History"))
+        text("View All History").performClick()
+        awaitText("HISTORY.")
+        restoration.emulateSavedInstanceStateRestore()
+        awaitText("HISTORY.")
+        ui.runOnIdle { visit.intValue++ }
+        awaitText("This Week")
+        text("HISTORY.").assertDoesNotExist()
+        androidx.test.espresso.Espresso.pressBack()
+        ui.runOnIdle { assertEquals(1, exits) }
+    }
+
     @Test fun gridListBackAndNestedGestures() {
         show("Read", "Walk")
         for (layout in listOf("Grid view", "List view")) {

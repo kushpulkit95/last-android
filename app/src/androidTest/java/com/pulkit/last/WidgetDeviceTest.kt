@@ -159,7 +159,14 @@ class WidgetDeviceTest {
         val id = fake(190000003)
         val phase = InstrumentationRegistry.getArguments().getString("binding")
         val uuid = "df5b9800-f2a1-4ad5-8ee1-08cb5f389843"
-        if (phase != "read") Bindings.set(app, id, uuid)
+        if (phase != "read") {
+            // Simulate storage written before binding generations existed.
+            androidx.glance.appwidget.state.updateAppWidgetState(app, id) {
+                it.clear()
+                it[androidx.datastore.preferences.core.stringPreferencesKey("activity_uuid")] = uuid
+            }
+        }
+        assertEquals(Binding(uuid, "legacy"), Bindings.current(app, id))
         assertEquals(uuid, Bindings.read(app,id))
         if (phase != "write") ActivityWidget().onDelete(app,id)
     }
@@ -181,10 +188,21 @@ class WidgetDeviceTest {
             val frame = Frame(row,row.art(ctx))
             check(frame.art!!.counter.width <= 384 && frame.art.counter.height <= 128)
             for (layout in WidgetLayout.entries) {
-                val views = SnapshotWidget(frame,190000004).compose(ctx, size = layout.minimum)
-                instrumentation.runOnMainSync {
-                    val view = views.apply(ctx, FrameLayout(ctx))
-                    assertNotNull(view)
+                for (checked in listOf(false, true)) {
+                    val views = SnapshotWidget(frame.copy(checked = checked),190000004).compose(ctx, size = layout.minimum)
+                    instrumentation.runOnMainSync {
+                        val view = views.apply(ctx, FrameLayout(ctx))
+                        assertNotNull(view)
+                        val buttons = arrayListOf<android.view.View>()
+                        view.findViewsWithText(buttons, if (checked) "Logged. Log again" else "Quick log",
+                            android.view.View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION)
+                        assertEquals(1, buttons.size)
+                        // Glance can place the PendingIntent on a sizing/ripple wrapper.
+                        val chain = generateSequence(buttons.single()) { it.parent as? android.view.View }.toList()
+                        val target = chain.firstOrNull { it.hasOnClickListeners() }
+                        assertNotNull("$layout " + chain.map { it.javaClass.simpleName }, target)
+                        assertFalse(target === view)
+                    }
                 }
             }
         }

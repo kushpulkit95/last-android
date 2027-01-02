@@ -28,7 +28,11 @@ import java.io.File
 class BackupUiTest {
     @get:Rule val ui = createComposeRule()
     private val app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as LastApplication
-    private val manager = app.container.backups
+    private val db = androidx.room.Room.inMemoryDatabaseBuilder(app, com.pulkit.last.data.local.LastDatabase::class.java).build()
+    private val manager = BackupManager(app, db, StoredSettings(app, app.regressionStore),
+        File(app.noBackupFilesDir, "regression-restore"))
+
+    @After fun close() = db.close()
     private var result: Uri? = null
     private val picker = object : ActivityResultRegistryOwner {
         override val activityResultRegistry = object : ActivityResultRegistry() {

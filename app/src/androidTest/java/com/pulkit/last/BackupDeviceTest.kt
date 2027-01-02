@@ -1,9 +1,13 @@
 package com.pulkit.last
 
+import androidx.datastore.preferences.preferencesDataStore
 import androidx.room.Room
 import androidx.room.withTransaction
 import androidx.test.platform.app.InstrumentationRegistry
 import com.pulkit.last.backup.*
+import com.pulkit.last.widget.resolveWidget
+import com.pulkit.last.widget.Tracked
+import com.pulkit.last.widget.Notice
 import com.pulkit.last.data.local.LastDatabase
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.flow.first
@@ -16,6 +20,8 @@ import java.io.File
 import java.io.IOException
 import java.util.UUID
 
+internal val android.content.Context.regressionStore by preferencesDataStore("regression")
+
 class BackupDeviceTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext.also {
         check(it.packageName == "com.pulkit.last.isolated")
@@ -25,7 +31,7 @@ class BackupDeviceTest {
     private val dir = File(context.noBackupFilesDir, if (phase == null) UUID.randomUUID().toString() else "death-test")
     private val db = if (phase == null) Room.inMemoryDatabaseBuilder(context, LastDatabase::class.java).build()
         else Room.databaseBuilder(context, LastDatabase::class.java, "death-test.db").build()
-    private val settings = StoredSettings(context)
+    private val settings = StoredSettings(context, context.regressionStore)
     private val live = LocalData(db, settings, "test")
     private val a = "00000000-0000-4000-8000-000000000001"
     private val b = "00000000-0000-4000-8000-000000000002"
@@ -44,6 +50,9 @@ class BackupDeviceTest {
 
     private suspend fun verify(value: Backup) {
         check(live.snapshot().copy(createdAt = value.createdAt) == value)
+        val rendered = ActivityRepository(db.activities()).resolveWidget(a)
+        if (value == old) check((rendered as Tracked).stats.totalCount == old.logs.size)
+        if (value == empty) check(rendered == Notice.Missing)
     }
 
     @Test fun portableClockPolicyAndPrivateReplay() = runBlocking {

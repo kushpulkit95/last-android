@@ -14,7 +14,7 @@ Monthly navigation, Monday-first, All or multiple selected activity filters; one
 Light/dark/system, grid/list, sort, haptics, archived activities, JSON export/import, About. Use system file picker. Validate entire backup before confirmation; replace all records and persistent preferences with interruption recovery, no merge. Invalid or unsupported backup leaves data untouched. Explain replacement and recommend exporting current data first. Include preferences, pins and manual order. Exclude widget instance IDs and derived statistics. No automatic cloud backup.
 
 ## Widget
-M6.1 replaces the M1 demo. Select one active UUID per instance in Home order. Confirm to bind or go back to cancel. An empty collection offers Open LAST. A supported launcher can reopen configuration with the previous active choice selected. An unbound, missing or archived target offers configuration without silently choosing a replacement. Multiple widgets can share a target. The body currently opens the app. The disabled plus cannot write logs. The following interaction targets are deferred to M6.2.
+M6.1 replaces the M1 demo. Select one active UUID per instance in Home order. Confirm to bind or go back to cancel. An empty collection offers Open LAST. A supported launcher can reopen configuration with the previous active choice selected. An unbound, missing or archived target offers configuration without silently choosing a replacement. Multiple widgets can share a target. M6.2 enables the separate body and plus targets.
 
 Single activity, multiple independently configured instances; name, elapsed days, week count and plus. Tap body opens details, plus logs without opening app. Refresh after writes and on best-effort date changes. Missing/archived activity displays reconfiguration guidance. Prototype typography early. No guarantee of exact Nothing styling or midnight refresh.
 
@@ -39,3 +39,8 @@ Export current data or the previous local copy through the Android document pick
 
 ## M5.3 portable backup limits
 External backups must pass the same v1 validation as import, including the clock check. Both 8 MiB of formatted UTF-8 and 40,000 total records are upper bounds. A complete safety copy is required before replacement. Never silently omit data. Exported JSON is unencrypted and the user chooses the provider.
+
+## Widget interactions (M6.2)
+Each valid delivered plus action records one current local occurrence, including repeat taps on the same day. Only its initiating instance briefly acknowledges the commit. A failure can show a short message. Check History before retrying an uncertain result. Manage accidental entries in existing history. Widget taps do not add notes, custom dates, Undo controls or independent vibration.
+
+Body taps open the bound active UUID after recovery. Repeated links do not stack duplicates. The launcher widget opens Details as the root of a separate visit. System Back and the Details back control end that visit and return to the prior external task, normally the launcher. Full History returns to Details first, and modal dismissal takes precedence. Switching widget targets opens the latest validated target without stacking previous visits. An invalid link closes with feedback. Normal Dashboard entry still returns to Dashboard. Missing or archived tiles retain configuration access without logging. Restoration revalidates all instances against their original UUIDs. The system controls launcher timing and can defer updates.

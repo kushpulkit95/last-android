@@ -157,7 +157,7 @@ private fun ModulePreview(row: Tracked) {
                         colorFilter = ColorFilter.tint(ink)) }
                     Text(if (row.stats.elapsedDays == null) "NEVER" else "DAYS AGO", color = ink, style = MaterialTheme.typography.labelSmall)
                 }
-                Image(painterResource(R.drawable.widget_plus), "Quick log unavailable", Modifier.size(48.dp))
+                Image(painterResource(R.drawable.widget_plus), "Quick log preview", Modifier.size(48.dp))
             }
             Text(row.last, color = ink, style = MaterialTheme.typography.bodyMedium)
         }

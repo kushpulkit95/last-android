@@ -19,6 +19,8 @@ import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.layout.*
 import androidx.glance.text.*
 import androidx.glance.unit.ColorProvider
+import androidx.glance.appwidget.action.actionSendBroadcast
+import android.os.SystemClock
 import com.pulkit.last.MainActivity
 import com.pulkit.last.R
 
@@ -37,14 +39,19 @@ internal enum class WidgetLayout(val minimum: DpSize) {
 }
 
 // An update can reach an already-running Glance session without restarting provideGlance.
-private val refresh = MutableSharedFlow<Int>(extraBufferCapacity = 64)
+private val refresh = MutableSharedFlow<Int>(extraBufferCapacity = 64, onBufferOverflow = kotlinx.coroutines.channels.BufferOverflow.DROP_OLDEST)
 
 class ActivityWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = ActivityWidget()
 
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
+        runCatching { scheduleRollover(context) }
         appWidgetIds.forEach { refresh.tryEmit(it) }
         super.onUpdate(context, appWidgetManager, appWidgetIds)
+    }
+
+    override fun onDisabled(context: Context) {
+        runCatching { scheduleRollover(context) }
     }
 
     override fun onAppWidgetOptionsChanged(context: Context, appWidgetManager: AppWidgetManager,
@@ -54,7 +61,8 @@ class ActivityWidgetReceiver : GlanceAppWidgetReceiver() {
     }
 }
 
-internal data class Frame(val data: WidgetData, val art: WidgetArt? = null)
+internal data class Frame(val data: WidgetData, val art: WidgetArt? = null,
+    val target: Target? = null, val checked: Boolean = false)
 
 internal val responsive = SizeMode.Responsive(WidgetLayout.entries.map { it.minimum }.toSet())
 
@@ -62,7 +70,9 @@ internal class ActivityWidget : GlanceAppWidget() {
     override val sizeMode = responsive
 
     override suspend fun onDelete(context: Context, glanceId: GlanceId) {
+        Feedback.clear(GlanceAppWidgetManager(context).getAppWidgetId(glanceId))
         Bindings.set(context, glanceId, null)
+        runCatching { scheduleRollover(context) }
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -75,13 +85,28 @@ internal class ActivityWidget : GlanceAppWidget() {
             state
         }.mapLatest { state ->
             try {
-                val data = manager.resolve(state.session, Bindings.read(context, id))
-                Frame(data, (data as? Tracked)?.art(context))
+                val binding = Bindings.current(context, id)
+                val data = manager.resolve(state.session, binding.uuid)
+                if (data is Tracked && state.session != null) {
+                    Frame(data, data.art(context), Target(number, data.id, binding.generation, state.session.epoch))
+                } else Frame(data)
             } catch (cancel: CancellationException) {
                 throw cancel
             } catch (_: Exception) {
                 Frame(Notice.Busy)
             }
+        }.transformLatest { value ->
+            // Each newer frame cancels the older reset. No receiver waits for this timer.
+            val remaining = value.target?.let { Feedback.remaining(it, SystemClock.elapsedRealtime()) } ?: 0L
+            if (remaining > 0) {
+                emit(value.copy(checked = true))
+                var left = remaining
+                while (left > 0) {
+                    delay(left)
+                    left = Feedback.remaining(requireNotNull(value.target), SystemClock.elapsedRealtime())
+                }
+            }
+            emit(value)
         }.flowOn(Dispatchers.IO).stateIn(this)
         provideContent {
             WidgetCard(frame.collectAsState().value, number)
@@ -120,7 +145,8 @@ private fun WidgetCard(frame: Frame, number: Int) {
     }
     data as Tracked
     val art = requireNotNull(frame.art)
-    val open = GlanceModifier.clickable(actionStartActivity<MainActivity>())
+    val target = frame.target ?: Target(number, data.id, "preview", "preview")
+    val open = GlanceModifier.clickable(actionStartActivity(target.intent(context, false)))
     when (layout) {
         WidgetLayout.Compact -> Column(card.padding(horizontal = 5.dp), horizontalAlignment = Alignment.CenterHorizontally,
             verticalAlignment = Alignment.CenterVertically) {
@@ -133,7 +159,7 @@ private fun WidgetCard(frame: Frame, number: Int) {
                     Digits(data, art, 50, 29)
                     Label(if (data.stats.elapsedDays == null) "NEVER" else "DAYS AGO", 8, true)
                 }
-                DisabledPlus()
+                QuickLog(target, frame.checked)
             }
             Label(data.last, 10, true, open)
         }
@@ -154,7 +180,7 @@ private fun WidgetCard(frame: Frame, number: Int) {
                     }
                 } else Counter(data, art, 60, 24)
             }
-            DisabledPlus()
+            QuickLog(target, frame.checked)
         }
         WidgetLayout.Minimal -> Row(card.padding(horizontal = 5.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(open.defaultWeight(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -165,7 +191,7 @@ private fun WidgetCard(frame: Frame, number: Int) {
                     Label("d", 9, true)
                 }
             }
-            DisabledPlus()
+            QuickLog(target, frame.checked)
         }
     }
 }
@@ -200,6 +226,8 @@ private fun Digits(data: Tracked, art: WidgetArt, width: Int, height: Int) {
 }
 
 @Composable
-private fun DisabledPlus() {
-    Image(ImageProvider(R.drawable.widget_plus), "Quick log unavailable", GlanceModifier.size(48.dp))
+private fun QuickLog(target: Target, checked: Boolean) {
+    val icon = if (checked) R.drawable.widget_check else R.drawable.widget_plus
+    Image(ImageProvider(icon), if (checked) "Logged. Log again" else "Quick log",
+        GlanceModifier.size(48.dp).clickable(actionSendBroadcast(target.intent(LocalContext.current, true))))
 }

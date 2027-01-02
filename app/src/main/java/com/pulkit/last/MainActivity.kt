@@ -23,6 +23,8 @@ import com.pulkit.last.backup.BackupManager
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.pulkit.last.ui.home.HomeViewModel
 import com.pulkit.last.ui.LastApp
+import com.pulkit.last.widget.canOpen
+import com.pulkit.last.widget.Target
 import com.pulkit.last.ui.theme.LASTTheme
 
 internal enum class Appearance(val label: String) {
@@ -44,9 +46,11 @@ private object SilentFeedback : HapticFeedback {
 internal class SessionModels : ViewModel() {
     private val models = ViewModelStore()
     private var current: Session? = null
+    private var activityId: String? = null
 
-    fun home(session: Session, backups: BackupManager): HomeViewModel {
-        if (current !== session) {
+    fun home(session: Session, backups: BackupManager, target: String?): HomeViewModel {
+        if (current !== session || activityId != target) {
+            activityId = target
             models.clear()
             current = session
         }
@@ -58,7 +62,41 @@ internal class SessionModels : ViewModel() {
     override fun onCleared() = models.clear()
 }
 
-class MainActivity : ComponentActivity() {
+class MainActivity : LastActivity()
+
+// A private task root keeps widget visits independent from the normal app back stack.
+class WidgetDetailsActivity : LastActivity() {
+    override var widgetRequest by mutableStateOf<android.content.Intent?>(null)
+        private set
+
+    override var visit = 0
+        private set
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        visit = savedInstanceState?.getInt("visit") ?: 0
+        widgetRequest = savedInstanceState?.let {
+            androidx.core.os.BundleCompat.getParcelable(it, "widgetRequest", android.content.Intent::class.java)
+        } ?: intent
+        super.onCreate(savedInstanceState)
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        visit++
+        widgetRequest = intent
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putInt("visit", visit)
+        outState.putParcelable("widgetRequest", widgetRequest)
+        super.onSaveInstanceState(outState)
+    }
+}
+
+abstract class LastActivity : ComponentActivity() {
+    internal open val visit: Int get() = 0
+    internal open val widgetRequest: android.content.Intent? get() = null
     private val models by viewModels<SessionModels>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -87,8 +125,9 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
-            } else key(session) {
-                val home = remember(session) { models.home(session, backups) }
+            } else key(if (widgetRequest == null) session else session.epoch) {
+                val targetId = widgetRequest?.getStringExtra("activity")
+                val home = remember(session, targetId) { models.home(session, backups, targetId) }
                 val prefs by home.settings.collectAsStateWithLifecycle()
                 prefs?.let { current ->
                     val dark = current.theme.isDark(isSystemInDarkTheme())
@@ -98,7 +137,26 @@ class MainActivity : ComponentActivity() {
                     }
                     CompositionLocalProvider(LocalHapticFeedback provides current.feedback(LocalHapticFeedback.current)) {
                         LASTTheme(dark) {
-                            LastApp(home, backups)
+                            val incoming = widgetRequest
+                            if (incoming == null) {
+                                LastApp(home, backups)
+                            } else key(visit) {
+                                val target = remember { Target.from(incoming) }
+                                var ready by remember { mutableStateOf(false) }
+                                LaunchedEffect(Unit) {
+                                    val valid = canOpen(target, session)
+                                    runOnUiThread {
+                                        if (isDestroyed || isFinishing || widgetRequest !== incoming ||
+                                            backups.state.value.session !== session) return@runOnUiThread
+                                        if (valid) ready = true else {
+                                            android.widget.Toast.makeText(this@LastActivity,
+                                                "Widget activity unavailable", android.widget.Toast.LENGTH_SHORT).show()
+                                            finish()
+                                        }
+                                    }
+                                }
+                                if (ready) LastApp(home, backups, target.uuid, ::finish)
+                            }
                             state.message?.let { message ->
                                 AlertDialog(onDismissRequest = backups::acknowledge,
                                     text = { Text(message) },

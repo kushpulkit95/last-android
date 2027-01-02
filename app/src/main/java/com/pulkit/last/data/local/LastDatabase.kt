@@ -118,6 +118,9 @@ internal interface ActivityDao {
     suspend fun editLog(logId: String, activityId: String, zone: String,
                         millis: Long, date: String, note: String?): Int
 
+    @Query("SELECT activityId FROM activity_logs WHERE id = :logId")
+    suspend fun owner(logId: String): String?
+
     @Query("DELETE FROM activity_logs WHERE id = :logId")
     suspend fun deleteLog(logId: String): Int
 

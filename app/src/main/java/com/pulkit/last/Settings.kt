@@ -63,8 +63,8 @@ internal interface SettingsRepository {
     suspend fun update(change: (Settings) -> Settings)
 }
 
-internal class StoredSettings(context: Context) : SettingsRepository {
-    private val store = context.applicationContext.settingsStore
+internal class StoredSettings(context: Context, internal val store: androidx.datastore.core.DataStore<Preferences> =
+    context.applicationContext.settingsStore) : SettingsRepository {
     override val data = store.data.map(::decode).distinctUntilChanged()
 
     override suspend fun update(change: (Settings) -> Settings) {
