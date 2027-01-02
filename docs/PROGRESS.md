@@ -3,7 +3,7 @@ Updated 2027-01-02.
 - Approved: name/tagline, product decisions, architecture in principle, visual identity and boards A/B/C.
 - Owner reports Android Studio installed, USB debugging enabled, generated Compose project built and Hello Android launched on Nothing Phone.
 - M0 complete. Independent debug build and unit test passed. Owner confirmed the template launched on a physical phone.
-- M1 complete and accepted on 2026-12-21. M2 complete and accepted on 2026-12-24. M3 complete and accepted on 2026-12-31. M4 accepted 2027-01-02. TD-001 resolved. Manual Git checkpoint pending. M5 is next and has not started.
+- M1 complete and accepted on 2026-12-21. M2 complete and accepted on 2026-12-24. M3 complete and accepted on 2026-12-31. M4 accepted 2027-01-02. TD-001 resolved. M4 pushed at dad6927. M5.1 accepted (67/67). M5.2 accepted (11/11 walkthrough). M5.3 integration complete. M5 Git checkpoint pending. M6 and M7 not started.
 - Open decisions include the final app icon, public licence and future dependency versions. Production widget work remains in M6.
 
 ## 2026-12-20 â€” M0 verification
@@ -144,3 +144,27 @@ Updated 2027-01-02.
 
 ## Session log template
 Date / milestone / changed files / commands and observed results / device checks / unresolved issues / next action / checkpoint (if approved).
+
+## M5.1 — Settings and activity organisation
+- Verified remote M4 commit 5c9c346 and main merge dad6927 before creating feature/m5-settings from clean main.
+- Grouped Settings and About, typed DataStore preferences, shared theme and layout, seven Home sorts, pins, handle and arrow reordering, archived slot preservation, haptic gating and local licence texts. Backup & restore is labelled Coming next. No M5.2 or M5.3 work.
+- Baseline 33 JVM and 41 device tests. One baseline Details test hit intermittent Compose SnapshotStateObserver thread access and passed on individual retry. Locked phone interrupted early focused checks. Final unlocked suite passed in one run.
+- Gradle :app:assembleDebug :app:testDebugUnitTest :app:compileReleaseKotlin :app:assembleIsolated :app:assembleIsolatedAndroidTest passed. 38 JVM and 46 isolated tests passed (84 total, five new in each suite). Separate restart write/read instrumentation also passed with theme, layout, haptics, manual sorting, pin and order checks. These two phases are not counted again.
+- Room schema v1 and backup rules unchanged. Debug APK excludes network and vibration permissions and retains disabled automatic backup. Removed both temporary packages with approval and confirmed com.pulkit.last remains installed. No normal application data touched.
+- Awaiting physical checks of theme previews and system following, large type, tactile feedback, reorder across longer lists, archived positions, restart and About. DataStore and Room recovery for backup replacement remains M5.2. TD-001 remains resolved.
+
+## M5.2 - Complete backup and recovery
+- Verified clean feature/m5-settings and matching local and remote M5.1 commit 231df56. Owner confirmed 67/67 physical checks.
+- Added Data Management, SAF export/import, version 1 validation, preview, whole-state replacement and one private previous copy. See [format and recovery protocol](BACKUP.md). Automatic backup stays disabled. Exported files are unencrypted. Room v1, dependencies, offline permissions, exclusions and widget unchanged.
+- Baseline 38 JVM and 46 isolated. Two QuickLog setup timeouts while locked passed on retry. First expanded run had two Compose setup failures in gridManagement and emptyAndSingleActivity. Both passed individually and in the complete rerun. Cause unconfirmed.
+- Final Gradle :app:assembleDebug :app:testDebugUnitTest :app:compileReleaseKotlin :app:assembleIsolated :app:assembleIsolatedAndroidTest passed. 43 JVM plus 51 isolated tests passed (94 total). Added five in each suite. Separate restart write/read and real isolated process stops after Room replacement and after commit passed. Fresh processes recovered old and committed new data respectively. No normal app data accessed. Removed only the approved temporary pair and verified com.pulkit.last remains installed.
+- Pending physical review on disposable data only. Check Android file providers and cancellation, unencrypted export, preview and empty warnings, preferences and history after replacement, previous-copy reversal, export and confirmed deletion. Check large text and both themes. Provider outages, catastrophic media loss and OEM transfer behaviour remain limitations. M5.3 and M6 not started. TD-001 remains resolved.
+
+## M5.3 - Final integration audit
+- Owner confirmed M5.1 physical acceptance 67/67 and M5.2 walkthrough 11/11. All five synthetic fixtures behaved as expected and restored counts and values matched. No additional checklist results inferred.
+- Found a clock-policy mismatch. Live and retained exports previously bypassed future-time validation. Both now validate and decode their exact bytes at a common time before writing. Room checks counts and a text-size lower bound before loading all rows. The final 8 MiB formatted UTF-8 and 40,000 combined limits are inclusive and independent. No truncation. Oversized current data blocks replacement before PREPARED, preserving the old copy. See BACKUP.md.
+- Baseline 43 JVM and 51 isolated. Added one JVM combined-count test and three phone tests for byte boundaries, clock policy and safety preflight. Final 44/44 JVM and 54/54 isolated passed. Debug, release Kotlin, isolated builds and release manifest checks passed. Recovery fault matrix passed including interrupted rollback. Both real process stops recovered correctly. No physical power-loss claim.
+- First separate restart read exposed an isolated test assumption of a single activity after the acceptance walkthrough. Room contained four additional synthetic activities. Updated the fixture and exact expected order to include all active and archived IDs. The original read retry and both fresh write/read phases passed. Both full phone runs passed. Focused Grid, empty dashboard and Details reruns passed. No recurrence of historical Compose setup or thread issues. The earlier snapshot-observer failure remains unexplained.
+- No changes to accepted layouts, ordinary logging, schema v1, dependencies, offline permissions or backup exclusions. No normal app records accessed. TD-001 remains resolved. No new physical walkthrough required for unchanged flows. Clock rollback and over-capacity refusal were verified with synthetic inputs only. JSON remains unencrypted. Provider durability, OEM transfer and media failure limitations remain.
+- M5 integration complete. Manual Git checkpoint pending. M6 and M7 not started.
+- With owner approval, removed both isolated packages and the five named synthetic documents and their empty folder. Verified the folder was absent and the normal package remained installed.

@@ -1,6 +1,9 @@
 package com.pulkit.last.ui.home
 
 import androidx.lifecycle.ViewModel
+import com.pulkit.last.Settings
+import com.pulkit.last.SettingsRepository
+import kotlinx.coroutines.Dispatchers
 import com.pulkit.last.ui.log.LogController
 import androidx.lifecycle.viewModelScope
 import com.pulkit.last.data.repository.ActivityRepository
@@ -35,7 +38,7 @@ internal data class Management(
     val failed: Boolean = false
 )
 
-internal class HomeViewModel(private val repository: ActivityRepository) : ViewModel() {
+internal class HomeViewModel(private val repository: ActivityRepository, private val preferences: SettingsRepository) : ViewModel() {
     private val reload = MutableStateFlow(0)
     private val draft = MutableStateFlow<EditorState?>(null)
     val form = draft.asStateFlow()
@@ -51,6 +54,42 @@ internal class HomeViewModel(private val repository: ActivityRepository) : ViewM
         notice.value = LogNotice(if (hidden) "Logged ${activity.name} (hidden by filters)" else "Logged ${activity.name}", id)
     }
     val logNotice = notice.asStateFlow()
+    val preferenceError = MutableStateFlow<String?>(null)
+    val settings = preferences.data.retryWhen { _, _ ->
+        preferenceError.value = "Could not read settings. Retrying."
+        emit(Settings())
+        kotlinx.coroutines.delay(3000)
+        true
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    fun update(change: (Settings) -> Settings) = writeSettings { preferences.update(change) }
+
+    private fun writeSettings(block: suspend () -> Unit) = viewModelScope.launch {
+        try {
+            block()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            preferenceError.value = "Settings could not be saved. Please try again."
+        }
+    }
+
+    val records = repository.calendarActivities().catch {
+        preferenceError.value = "Could not load activity order."
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    init {
+        records.filterNotNull().map { rows -> rows.map { it.id } }.distinctUntilChanged()
+            .onEach { ids -> update { it.reconcile(ids) }.join() }.launchIn(viewModelScope)
+    }
+
+    fun saveOrder(draft: List<String>, done: () -> Unit) = writeSettings {
+        val rows = repository.calendarActivities().first()
+        val active = rows.filterNot { it.archived }.map { it.id }.toSet()
+        preferences.update { it.reconcile(rows.map { row -> row.id }).mergeDraft(draft, active) }
+        done()
+    }
+
     val home = observe(false)
     val archived = observe(true)
 
@@ -58,14 +97,15 @@ internal class HomeViewModel(private val repository: ActivityRepository) : ViewM
     private fun observe(archived: Boolean) = reload.flatMapLatest {
         val stats = if (archived) flowOf(emptyMap<String, ActivityStats>())
             else repository.observeStats(today)
-        combine(repository.observe(archived), stats) { rows, byActivity ->
-            HomeState(rows.map { row ->
+        combine(repository.observe(archived), stats, settings.filterNotNull()) { rows, byActivity, prefs ->
+            val ordered = if (archived) rows else prefs.sorted(rows, byActivity)
+            HomeState(ordered.map { row ->
                 val values = byActivity[row.id]
                 ActivitySummary(row.name, IconRegistry.activityKey(row.iconKey),
                     ActivityColor.fromKey(row.colorKey), values?.elapsedDays,
-                    values?.weekCount ?: 0, row.id, row.preferredIntervalDays)
+                    values?.weekCount ?: 0, row.id, row.preferredIntervalDays, row.id in prefs.pins)
             })
-        }.catch { emit(HomeState(loadFailed = true)) }
+        }.flowOn(Dispatchers.Default).catch { emit(HomeState(loadFailed = true)) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), HomeState())
 
     fun details(id: String) = com.pulkit.last.ui.details.observeDetails(repository, id, today)

@@ -27,13 +27,13 @@ class DetailsDeviceTest {
     ).build()
     private val clock = Clock.fixed(Instant.parse("2024-03-04T12:00:00Z"), ZoneOffset.UTC)
     private val repo = ActivityRepository(db.activities(), clock) { clock.zone }
-    private val model = HomeViewModel(repo)
+    private val model = HomeViewModel(repo, TestSettings())
 
     @After fun close() = db.close()
 
     private fun show(vararg names: String): List<String> {
         val ids = runBlocking { names.map { repo.create(ActivityInput(it, "book", "purple")) } }
-        ui.setContent { LASTTheme { LastApp(model, Appearance.System) {} } }
+        ui.setContent { LASTTheme { LastApp(model) } }
         ui.waitUntil(10000) { model.home.value.activities?.size == names.size }
         return ids
     }
@@ -183,7 +183,7 @@ class DetailsDeviceTest {
         val id = show("Read").single()
         runBlocking { repo.log(id); repo.setArchived(id, true) }
         text("SETTINGS").performClick()
-        text("Archived Activities").performClick()
+        text("Archived Activities").performScrollTo().performClick()
         awaitText("Manage")
         text("Manage").performClick()
         text("History").performClick()

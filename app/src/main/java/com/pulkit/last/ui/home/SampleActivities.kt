@@ -9,7 +9,8 @@ internal data class ActivitySummary(
     val daysAgo: Long?,
     val thisWeek: Int,
     val id: String = name,
-    val preferredIntervalDays: Int? = null
+    val preferredIntervalDays: Int? = null,
+    val pinned: Boolean = false
 )
 
 internal val sampleActivities = listOf(

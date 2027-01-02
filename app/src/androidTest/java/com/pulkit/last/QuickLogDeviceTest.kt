@@ -40,13 +40,13 @@ class QuickLogDeviceTest {
     ).build()
     private val clock = Clock.fixed(Instant.parse("2024-03-04T12:00:00Z"), ZoneOffset.UTC)
     private val repo = ActivityRepository(db.activities(), clock) { clock.zone }
-    private val model = HomeViewModel(repo)
+    private val model = HomeViewModel(repo, TestSettings())
 
     @After fun close() = db.close()
 
     private fun show(vararg names: String): List<String> {
         val ids = runBlocking { names.map { repo.create(ActivityInput(it, "book", "purple")) } }
-        ui.setContent { LASTTheme { LastApp(model, Appearance.System) {} } }
+        ui.setContent { LASTTheme { LastApp(model) } }
         ui.waitUntil(10000) { model.home.value.activities?.size == names.size }
         return ids
     }
@@ -187,7 +187,7 @@ class QuickLogDeviceTest {
     @Test fun monochromePlusInBothThemesAndLayouts() {
         runBlocking { repo.create(ActivityInput("Read", "book", "purple")) }
         val dark = mutableStateOf(false)
-        ui.setContent { LASTTheme(dark.value) { LastApp(model, Appearance.System) {} } }
+        ui.setContent { LASTTheme(dark.value) { LastApp(model) } }
         ui.waitUntil(10000) { model.home.value.activities?.size == 1 }
         for (night in listOf(false, true)) {
             ui.runOnIdle { dark.value = night }
@@ -244,7 +244,7 @@ class QuickLogDeviceTest {
         val dark = mutableStateOf(true)
         ui.setContent {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 1.4f)) {
-                LASTTheme(dark.value) { LastApp(model, Appearance.System) {} }
+                LASTTheme(dark.value) { LastApp(model) }
             }
         }
         ui.waitUntil(10000) { model.home.value.activities?.size == 1 }

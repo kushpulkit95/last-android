@@ -27,12 +27,12 @@ class CalendarDeviceTest {
     ).build()
     private val clock = Clock.fixed(Instant.parse("2024-03-04T12:00:00Z"), ZoneOffset.UTC)
     private val repo = ActivityRepository(db.activities(), clock) { clock.zone }
-    private val model = HomeViewModel(repo)
+    private val model = HomeViewModel(repo, TestSettings())
 
     @After fun close() = db.close()
 
     private fun calendar() {
-        ui.setContent { LASTTheme { LastApp(model, Appearance.System) {} } }
+        ui.setContent { LASTTheme { LastApp(model) } }
         ui.onNodeWithText("CALENDAR").performClick()
         await { it.date == repo.today() }
     }
@@ -151,7 +151,7 @@ class CalendarDeviceTest {
     @Test fun floatingActionStaysFixedAboveNavigationAndClearOfLastEntry() {
         val id = runBlocking { repo.create(ActivityInput("Read", "book", "blue")) }
         val dark = androidx.compose.runtime.mutableStateOf(false)
-        ui.setContent { LASTTheme(dark.value) { LastApp(model, Appearance.System) {} } }
+        ui.setContent { LASTTheme(dark.value) { LastApp(model) } }
         click("CALENDAR")
         await { it.activities.containsKey(id) }
         val action = ui.onNodeWithText("Add Log")

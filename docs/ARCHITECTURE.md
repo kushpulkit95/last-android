@@ -16,7 +16,7 @@ Automatic backup is disabled with allowBackup=false. Legacy full-backup rules an
 ## M2.4–M2.5 management and schema audit
 HomeViewModel observes active and archived rows separately. The selected activity UUID identifies the edit target. A field update preserves createdAt, archived status and log relationships. Archive and restore change only archived. A guarded confirmation step precedes the repository delete and SQLite cascade. Failed actions keep the menu or draft available for retry.
 
-The exported v1 schema matches the documented data model. Neither the tracked requirements nor their Git history specify isPinned or sortOrder. The planned name, recency and elapsed sorts derive from activity names and occurrences. The sort preference belongs in M5 preferences. Pinning or manual ordering would require a separate decision and a non-destructive migration if persisted. No version change or migration for M2.5.
+The exported v1 schema matches the documented data model. Neither the tracked requirements nor their Git history specify isPinned or sortOrder. The planned name, recency and elapsed sorts derive from activity names and occurrences. The sort preference belongs in M5 preferences. M5.1 stores pinning and manual ordering as presentation preferences outside Room. No version change or migration for M2.5.
 
 The log ID and parent ID are text, with a primary key on ID and a cascading foreign key to activities. UUID generation and valid ISO dates and zone IDs are application contracts. SQLite does not enforce their format. The two non-unique indexes support activity and calendar queries including multiple logs on one date. Evaluate a composite index against M3/M4 query plans. Epoch milliseconds, recorded local date and zone support sorting and calendar counts. Stable IDs support later backup references and widget bindings. Validate IDs, dates and references during import.
 
@@ -55,7 +55,7 @@ Store occurrence instant and original local calendar date/zone; backdated entrie
 ui/{home,calendar,activity,settings,components,navigation,theme}; data/{local,repository,preferences,backup}; widget; util. UI observes ViewModel state; ViewModel calls repository; repository owns shared Room writes and queries. Widget uses same repository and requests refresh after mutations. No duplicated persistent counters. DataStore stores theme, layout, sort, haptics and widget configuration as appropriate. Use lifecycle-aware collection and IO dispatch for file operations.
 
 ## Backup
-Versioned JSON envelope with schemaVersion, exportedAt, activities and logs. Validate required fields, IDs, foreign keys, date/time, enum keys, intervals and supported version before mutation; reject duplicates/orphans. Import in a single Room transaction; rollback on failure. Preserve IDs, refresh widgets. Use SAF streams, no broad storage permission. Export/import activity data only in V1. Explicitly disable automatic cloud backup or configure exclusions for personal data; verify platform behavior. Never log personal data or backup contents.
+See [Backup version 1 and recovery](BACKUP.md). Android JsonReader and JsonWriter process explicit portable records. The native document picker provides content URIs. No storage or network permission is required. Never log backup contents.
 
 ## M1.4 widget feasibility (debug only)
 
@@ -107,3 +107,18 @@ DetailsState selects the first three distinct descending recorded-date groups af
 Management dismisses before calling the same history/{id} route as View All History. The origin remains below history on the back stack, including archived management. HistorySheet, its handle and controller selection were removed. EntryDialog is independent of presentation. TD-001 resolved through architectural replacement on 2027-01-02 after physical acceptance. The removed sheet has no remaining consumers.
 
 The previous preview already used `take(3)` after grouping by recorded date. Testing did not reproduce a fourth date in the preview. All entries in each selected group were expanded, and management opened a separate complete history. The accepted design clarifies that distinction through collapsed dates and a single full-history destination.
+
+## M5.1 preferences and organisation
+AppContainer supplies StoredSettings using one application-context preferencesDataStore delegate. DataStore Preferences 1.0.0 was already resolved in debug and is now a direct dependency for all variants. The Settings snapshot uses SYSTEM, GRID, CREATION_ORDER, haptics on, an empty pin set and creation order by default. Missing and unknown enum keys fall back independently. Writes edit changed keys only. HomeViewModel collects settings eagerly and defers first themed content until a value arrives. Read errors report and retry with defaults. Write errors surface without optimistic success. LocalHapticFeedback gates Compose feedback including combined clicks. No direct vibrator calls.
+
+The creation-ordered Room stream includes archived rows. On ID changes and startup, intersect pins with valid IDs, deduplicate the comma-separated UUID sequence, remove deleted IDs and append missing ones. Reorder saves against fresh rows, replacing only matching active group slots and preserving archived positions. One DataStore edit sets order and mode. Room v1 stays authoritative for existence. Room and DataStore have no shared transaction. Stale references cannot hide rows. Reconciliation runs again after restart or membership change.
+
+Home combines active rows, existing statistics and preferences off the main thread. Pinned first, then selected comparison, then ascending creation timestamp and UUID. Recently added reverses timestamp only. Recency uses latest occurrence milliseconds with nulls last descending and first ascending. Alphabetical uses String.CASE_INSENSITIVE_ORDER. Frequency counts individual Monday to Sunday logs, highest first.
+
+## M5.2 backup
+AppContainer owns BackupManager, LocalData and the session gate. A session binds activity repository writes and DataStore updates to a shared mutex. HomeViewModel only receives gated preferences. Restore invalidates the session and starts a new ViewModel store generation after readback, so pending Undo, navigation, drafts and queued old reconciliation cannot target restored records. Automatic reconciliation is inactive during replay. Startup blocks on journal inspection. Backup work runs on IO. Room and DataStore remain separate stores with durable recovery, not one transaction.
+
+The Backup screen subscribes to Room invalidations and DataStore while visible. The estimated size comes from the actual indented UTF-8 representation rounded up to KiB. Last export is an operational DataStore key updated after external stream close only. The retained snapshot and journal are in noBackupFilesDir. The existing debug widget remains independent.
+
+## M5.3 compatibility checks
+The Room snapshot transaction checks combined record count and a lower bound on text bytes before loading rows. A bounded encoding remains decisive. Both external paths use portableBytes and the v1 decoder with a common captured clock. Private safety staging and replay retain their clock exception. An unrepresentable safety copy aborts before replacement. See [backup capacity policy](BACKUP.md). No schema, dependency or session protocol change.

@@ -2,7 +2,7 @@
 LAST. / Life, remembered. Android-first, personal, fully offline, free. Target 7–14 days, not a guarantee. No onboarding, accounts, backend, streaks or productivity scores.
 
 ## Home
-Default two-column grid, switchable compact list. Persistent preferences and sorting are scheduled for M5. Each card shows name, pixel icon, activity color, elapsed calendar days and current-week log count. Tap card for details; plus logs now, with snackbar Undo targeting that exact log. Multiple logs per day allowed. Long press plus opens date/time and optional note entry; provide a discoverable alternative in details. Sort by name, most recent or longest since; never-logged first in longest-since sort (proposed default). Empty state offers creation.
+Default two-column grid, switchable compact list. Home and Settings share the persistent layout choice. Each card shows name, pixel icon, activity color, elapsed calendar days and current-week log count. Tap card for details; plus logs now, with snackbar Undo targeting that exact log. Multiple logs per day allowed. Long press plus opens date/time and optional note entry; provide a discoverable alternative in details. Creation order is the default. Pinned activities precede others in both layouts. Empty state offers creation.
 
 ## Activity management
 Create/edit name (only required field, nonblank), icon, color, optional positive integer preferred interval in days. Rename preserves history. Archive hides from dashboard but preserves history; restore in Settings. Permanent deletion requires confirmation and removes associated logs. Details shows last occurrence, week/month counts, average interval, optional interval status, history, log now and add/edit/delete historical entry. Confirm log deletion. No future entries. Optional notes never block quick logging.
@@ -11,7 +11,7 @@ Create/edit name (only required field, nonblank), icon, color, optional positive
 Monthly navigation, Monday-first, All or multiple selected activity filters; one colored dot per distinct activity per date, max three plus overflow count. Selecting date lists all matching logs including repeated entries, times and notes. Add historical entry from selected date; future dates cannot be logged. Archived activities remain available in history. Weekly/monthly counts count entries, not distinct dates.
 
 ## Settings and data
-Light/dark/system, grid/list, sort, haptics, archived activities, JSON export/import, About. Use system file picker. Validate entire backup before confirmation; replace activities/logs atomically, no merge. Invalid or unsupported backup leaves data untouched. Explain replacement and recommend exporting current data first. Preferences and widget bindings remain device-local (proposed V1 default); reconcile widgets after import. No automatic cloud backup.
+Light/dark/system, grid/list, sort, haptics, archived activities, JSON export/import, About. Use system file picker. Validate entire backup before confirmation; replace all records and persistent preferences with interruption recovery, no merge. Invalid or unsupported backup leaves data untouched. Explain replacement and recommend exporting current data first. Include preferences, pins and manual order. Exclude widget instance IDs and derived statistics. No automatic cloud backup.
 
 ## Widget
 Single activity, multiple independently configured instances; name, elapsed days, week count and plus. Tap body opens details, plus logs without opening app. Refresh after writes and on best-effort date changes. Missing/archived activity displays reconfiguration guidance. Prototype typography early. No guarantee of exact Nothing styling or midnight refresh.
@@ -26,3 +26,14 @@ M4.2 was accepted on 2027-01-02. Tapping a Home card opens its UUID-based Detail
 
 ### M4.2 refinement
 Recent History starts collapsed for the latest three distinct recorded dates or fewer if unavailable. Multiple groups may open independently, each revealing every entry on that date. History from any management menu and View All History open the same fully expanded screen. Back returns directly to the origin. Home quick-log controls are circular. Only grid names use single-line ellipsis, without changing stored names.
+
+## M5.1 activity organisation
+Settings defaults to System, Grid, creation order, feedback enabled and no pins. Select creation order, recently added, recently logged, least recently logged, alphabetical, most frequently logged this week or manual order. Never logged sorts last for recent and first for least recent. Each pin group sorts independently. Management from the icon, card hold or Details pins and unpins active activities.
+
+Reorder Activities shows active rows only. Drag a handle or use the arrows within a group. Reset stages creation order without clearing pins. Back asks before discarding edits. Save activates manual sorting. Other sorts retain the saved sequence. Archive retains positions and pins, deletion removes them and new activities append. About shows the installed version, attribution and an external source link. Backup & restore opens Data Management.
+
+## M5.2 backup and restoration
+Export current data or the previous local copy through the Android document picker. The preview displays the source, backup timestamp, validation status, record counts and included preferences. A valid empty backup explicitly warns of removal. Cancel leaves live data unchanged. Exporting current data first never authorises replacement. Restore backup requires an explicit destructive tap. Retain one previous snapshot privately after success. Reversing a restore uses the same validation and confirmation and swaps the safety copy. Deleting it requires confirmation and leaves current records intact. No automatic uploads or encryption.
+
+## M5.3 portable backup limits
+External backups must pass the same v1 validation as import, including the clock check. Both 8 MiB of formatted UTF-8 and 40,000 total records are upper bounds. A complete safety copy is required before replacement. Never silently omit data. Exported JSON is unencrypted and the user chooses the provider.

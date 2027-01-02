@@ -31,6 +31,7 @@ internal fun ActivityCard(activity: ActivitySummary, compact: Boolean, onManage:
         modifier = Modifier.fillMaxWidth()
             .pointerInput(activity) { detectTapGestures(onTap = { onDetails() }, onLongPress = { onManage() }) }
             .semantics {
+                stateDescription = if (activity.pinned) "Pinned" else "Unpinned"
                 onClick("Open activity details") { onDetails(); true }
                 customActions = listOf(CustomAccessibilityAction("Manage activity") {
                     onManage()
@@ -97,6 +98,14 @@ private fun ManageIcon(activity: ActivitySummary, onManage: () -> Unit) {
     Box(Modifier.clickable(role = Role.Button, onClick = onManage)
         .semantics { contentDescription = "Manage ${activity.name}" }) {
         PixelGlyph(activity.iconKey)
+        if (activity.pinned) {
+            Box(Modifier.align(Alignment.TopEnd).offset(6.dp, (-5).dp)
+                .size(13.dp).background(MaterialTheme.colorScheme.surface, CircleShape)) {
+                CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+                    PixelGlyph("pin")
+                }
+            }
+        }
     }
 }
 

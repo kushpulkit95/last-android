@@ -43,6 +43,7 @@ internal fun ActivityLogEntity.asInput(): LogInput {
 internal class ActivityRepository(
     private val dao: ActivityDao,
     private val clock: Clock = Clock.systemUTC(),
+    private val mutations: com.pulkit.last.backup.Session = com.pulkit.last.backup.Session(),
     private val zone: () -> ZoneId = { ZoneId.systemDefault() }
 ) {
     fun observe(archived: Boolean = false) = dao.observe(archived)
@@ -83,7 +84,7 @@ internal class ActivityRepository(
             recordedZoneId = local.zone.id,
             note = note
         )
-        dao.logIfActive(log)
+        mutations.write { dao.logIfActive(log) }
         return log.id
     }
 
@@ -97,30 +98,30 @@ internal class ActivityRepository(
             original.occurredAt
         } else resolved.toInstant().toEpochMilli()
         if (millis > now.toEpochMilli()) throw InvalidLogTime("Future log time")
-        return dao.editLog(original.id, original.activityId, original.recordedZoneId,
-            millis, resolved.toLocalDate().toString(), input.trimmedNote) == 1
+        return mutations.write { dao.editLog(original.id, original.activityId, original.recordedZoneId,
+            millis, resolved.toLocalDate().toString(), input.trimmedNote) == 1 }
     }
 
-    suspend fun deleteLog(logId: String): Boolean = dao.deleteLog(logId) == 1
+    suspend fun deleteLog(logId: String): Boolean = mutations.write { dao.deleteLog(logId) == 1 }
 
     suspend fun create(input: ActivityInput): String {
         input.validate()
         val id = UUID.randomUUID().toString()
-        dao.insert(ActivityEntity(id, input.name.trim(), input.iconKey, input.colorKey,
-            input.days, clock.millis()))
+        mutations.write { dao.insert(ActivityEntity(id, input.name.trim(), input.iconKey, input.colorKey,
+            input.days, clock.millis())) }
         return id
     }
 
     suspend fun edit(id: String, input: ActivityInput) {
         input.validate()
-        check(dao.edit(id, input.name.trim(), input.iconKey, input.colorKey, input.days) == 1)
+        mutations.write { check(dao.edit(id, input.name.trim(), input.iconKey, input.colorKey, input.days) == 1) }
     }
 
     suspend fun setArchived(id: String, archived: Boolean) {
-        check(dao.setArchived(id, archived) == 1)
+        mutations.write { check(dao.setArchived(id, archived) == 1) }
     }
 
     suspend fun delete(id: String) {
-        check(dao.delete(id) == 1)
+        mutations.write { check(dao.delete(id) == 1) }
     }
 }

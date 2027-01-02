@@ -36,8 +36,35 @@ internal data class ActivityLogEntity(
 
 internal data class CalendarMark(val recordedDate: String, val activityId: String)
 
+internal data class BackupCounts(val active: Int, val archived: Int, val logs: Int, val textBytes: Long)
+
 @Dao
 internal interface ActivityDao {
+    // Lower bound only. JSON escaping, IDs and formatting also consume capacity.
+    @Query("""
+        SELECT (SELECT COUNT(*) FROM activities WHERE archived = 0) AS active,
+               (SELECT COUNT(*) FROM activities WHERE archived = 1) AS archived,
+               (SELECT COUNT(*) FROM activity_logs) AS logs,
+               COALESCE((SELECT SUM(length(CAST(name AS BLOB))) FROM activities), 0) +
+               COALESCE((SELECT SUM(length(CAST(note AS BLOB))) FROM activity_logs), 0) AS textBytes
+    """)
+    suspend fun backupCounts(): BackupCounts
+
+    @Query("SELECT * FROM activities ORDER BY createdAt, id")
+    suspend fun allActivities(): List<ActivityEntity>
+
+    @Query("SELECT * FROM activity_logs ORDER BY id")
+    suspend fun allLogs(): List<ActivityLogEntity>
+
+    @Query("DELETE FROM activities")
+    suspend fun removeActivities()
+
+    @Insert
+    suspend fun insertActivities(rows: List<ActivityEntity>)
+
+    @Insert
+    suspend fun insertLogs(rows: List<ActivityLogEntity>)
+
     @Query("SELECT * FROM activities WHERE archived = :archived ORDER BY createdAt, id")
     fun observe(archived: Boolean): Flow<List<ActivityEntity>>
 
