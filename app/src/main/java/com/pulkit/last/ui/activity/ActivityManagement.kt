@@ -14,6 +14,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import com.pulkit.last.ui.components.PixelGlyph
 import com.pulkit.last.ui.home.HomeViewModel
 import com.pulkit.last.ui.home.Management
@@ -31,7 +33,7 @@ internal fun ManagementMenu(menu: Management, model: HomeViewModel, history: (St
                 maxLines = 3, overflow = TextOverflow.Ellipsis)
         },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 if (menu.confirmingDelete) {
                     Text("This permanently deletes the activity and all its history. This cannot be undone.")
                     Text(menu.activity.name, maxLines = 3, overflow = TextOverflow.Ellipsis,
@@ -41,6 +43,13 @@ internal fun ManagementMenu(menu: Management, model: HomeViewModel, history: (St
                         model.dismissMenu()
                         model.logs.open(menu.activity)
                     })
+                    if (!menu.archived) {
+                        val pinned = menu.activity.id in model.settings.collectAsStateWithLifecycle().value?.pins.orEmpty()
+                        MenuAction(if (pinned) "Unpin activity" else "Pin activity", !menu.busy, {
+                            model.update { it.copy(pins = if (pinned) it.pins - menu.activity.id else it.pins + menu.activity.id) }
+                            model.dismissMenu()
+                        })
+                    }
                     MenuAction("History", !menu.busy, {
                         model.dismissMenu()
                         history(menu.activity.id)

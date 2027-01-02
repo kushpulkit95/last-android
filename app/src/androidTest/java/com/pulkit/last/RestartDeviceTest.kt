@@ -27,10 +27,18 @@ class RestartDeviceTest {
         if (phase != "read") {
             runBlocking { repository.log(repository.create(input),
                 LogInput(occurrence.atOffset(ZoneOffset.UTC).toLocalDateTime(), ZoneOffset.UTC, " Leap day ")) }
+            runBlocking {
+                val id = repository.observe().first().single { it.name == input.name }.id
+                app.container.settings.update {
+                    Settings(Appearance.Dark, Layout.LIST, Sort.MANUAL_ORDER, false, setOf(id), listOf(id))
+                }
+            }
             if (phase == "write") return
             ui.activityRule.scenario.recreate()
         }
         val row = runBlocking { repository.observe().first().single { it.name == input.name } }
+        assertEquals(Settings(Appearance.Dark, Layout.LIST, Sort.MANUAL_ORDER, false, setOf(row.id), listOf(row.id)),
+            runBlocking { StoredSettings(app).data.first() })
         assertEquals(13, row.preferredIntervalDays)
         val log = runBlocking { repository.observeLogs(row.id).first().single() }
         assertEquals(occurrence.toEpochMilli(), log.occurredAt)
@@ -42,6 +50,9 @@ class RestartDeviceTest {
         ui.onNodeWithContentDescription("Manage Restart fixture").performClick()
         ui.onNodeWithText("Edit").performClick()
         ui.onAllNodes(hasSetTextAction())[1].assertTextContains("13")
-        runBlocking { repository.delete(row.id) }
+        runBlocking {
+            repository.delete(row.id)
+            app.container.settings.update { Settings() }
+        }
     }
 }

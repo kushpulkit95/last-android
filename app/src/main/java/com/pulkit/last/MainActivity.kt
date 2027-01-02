@@ -8,7 +8,10 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.pulkit.last.ui.home.HomeViewModel
@@ -25,10 +28,16 @@ internal enum class Appearance(val label: String) {
     }
 }
 
+internal fun Settings.feedback(system: HapticFeedback) = if (haptics) system else SilentFeedback
+
+private object SilentFeedback : HapticFeedback {
+    override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) = Unit
+}
+
 class MainActivity : ComponentActivity() {
     private val home by viewModels<HomeViewModel> {
         viewModelFactory {
-            initializer { HomeViewModel((application as LastApplication).container.activities) }
+            initializer { (application as LastApplication).container.run { HomeViewModel(activities, settings) } }
         }
     }
 
@@ -36,13 +45,18 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            var appearance by rememberSaveable { mutableStateOf(Appearance.System) }
+            val prefs by home.settings.collectAsStateWithLifecycle()
+            val current = prefs ?: return@setContent
+            val appearance = current.theme
             val dark = appearance.isDark(isSystemInDarkTheme())
             LaunchedEffect(dark) {
                 val bars = SystemBarStyle.auto(0, 0) { dark }
                 enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
             }
-            LASTTheme(dark) { LastApp(home, appearance) { appearance = it } }
+            val feedback = current.feedback(LocalHapticFeedback.current)
+            CompositionLocalProvider(LocalHapticFeedback provides feedback) {
+                LASTTheme(dark) { LastApp(home) }
+            }
         }
     }
 }

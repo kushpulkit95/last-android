@@ -3,7 +3,7 @@ Updated 2027-01-02.
 - Approved: name/tagline, product decisions, architecture in principle, visual identity and boards A/B/C.
 - Owner reports Android Studio installed, USB debugging enabled, generated Compose project built and Hello Android launched on Nothing Phone.
 - M0 complete. Independent debug build and unit test passed. Owner confirmed the template launched on a physical phone.
-- M1 complete and accepted on 2026-12-21. M2 complete and accepted on 2026-12-24. M3 complete and accepted on 2026-12-31. M4 accepted 2027-01-02. TD-001 resolved. Manual Git checkpoint pending. M5 is next and has not started.
+- M1 complete and accepted on 2026-12-21. M2 complete and accepted on 2026-12-24. M3 complete and accepted on 2026-12-31. M4 accepted 2027-01-02. TD-001 resolved. M4 pushed at dad6927. M5.1 implemented and awaiting physical acceptance. M5.2 and M5.3 have not started.
 - Open decisions include the final app icon, public licence and future dependency versions. Production widget work remains in M6.
 
 ## 2026-12-20 â€” M0 verification
@@ -144,3 +144,11 @@ Updated 2027-01-02.
 
 ## Session log template
 Date / milestone / changed files / commands and observed results / device checks / unresolved issues / next action / checkpoint (if approved).
+
+## M5.1 — Settings and activity organisation
+- Verified remote M4 commit 5c9c346 and main merge dad6927 before creating feature/m5-settings from clean main.
+- Grouped Settings and About, typed DataStore preferences, shared theme and layout, seven Home sorts, pins, handle and arrow reordering, archived slot preservation, haptic gating and local licence texts. Backup & restore is labelled Coming next. No M5.2 or M5.3 work.
+- Baseline 33 JVM and 41 device tests. One baseline Details test hit intermittent Compose SnapshotStateObserver thread access and passed on individual retry. Locked phone interrupted early focused checks. Final unlocked suite passed in one run.
+- Gradle :app:assembleDebug :app:testDebugUnitTest :app:compileReleaseKotlin :app:assembleIsolated :app:assembleIsolatedAndroidTest passed. 38 JVM and 46 isolated tests passed (84 total, five new in each suite). Separate restart write/read instrumentation also passed with theme, layout, haptics, manual sorting, pin and order checks. These two phases are not counted again.
+- Room schema v1 and backup rules unchanged. Debug APK excludes network and vibration permissions and retains disabled automatic backup. Removed both temporary packages with approval and confirmed com.pulkit.last remains installed. No normal application data touched.
+- Awaiting physical checks of theme previews and system following, large type, tactile feedback, reorder across longer lists, archived positions, restart and About. DataStore and Room recovery for backup replacement remains M5.2. TD-001 remains resolved.

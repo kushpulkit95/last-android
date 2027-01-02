@@ -18,7 +18,7 @@ Tap once to log now. Long-press the plus or select Log activity from management 
 Edit reuses the creation sheet, opening the chosen icon category and prefilling the name, colour and interval. Clear the interval to remove it. Settings → Archived Activities lists archived rows with Edit, Restore and Delete via Manage. An empty list explains how to restore. Delete always names the activity, warns that history will be lost and requires Delete permanently. Cancel leaves the activity unchanged.
 
 ## M1.3 appearance and navigation
-Home, Calendar and Settings share a bottom bar and safe drawing insets. A red dot and selected tab semantics identify the current page. Settings uses System default, Light or Dark for the whole app, including system bar icon brightness. System default follows Compose system dark mode. The selection survives configuration changes via saved UI state. Durable preferences wait for M5.
+Home, Calendar and Settings share a bottom bar and safe drawing insets. A red dot and selected tab semantics identify the current page. Settings uses System default, Light or Dark for the whole app, including system bar icon brightness. System default follows Compose system dark mode. DataStore retains the selection across restarts.
 
 ## Activity icons
 Use `IconRegistry.categories` for the 123 activity choices across 12 groups. Keep the lowercase string keys stable across label, group and artwork changes. Store only the key in future activity records. Unknown keys render as `circle`. Grid, list and plus are reserved controls outside the activity catalogue. Use `PixelGlyph(key)` for all icons, with the accessible name on the adjacent text or parent control.
@@ -59,3 +59,8 @@ Home uses Option B for New Activity, an opaque surface with onSurface text and i
 Recent History uses up to three rounded date headers. Keep the weekday badge, date, daily count and rotating chevron together. The whole header toggles its own group with spoken expansion state. All start collapsed. Full history remains expanded and sticky, reached by View All History or management History.
 
 Home uses 38 dp monochrome circular plus surfaces inside 48 dp targets in grid and list. Keep the Details action at 56 dp. Grid names occupy remaining header width on one line with trailing ellipsis. Preserve full accessible names and list wrapping. Keep aligned counters and footer actions without fixed card heights.
+
+## M5.1 Settings
+SETTINGS. uses stacked rounded sections with pixel glyphs, dividers and full-row targets. Appearance opens miniature theme and layout choices. Activity organisation offers sort and REORDER. Preferences has an inline haptics switch. Data management shows Archived Activities with a count and inactive Backup & restore marked Coming next. About LAST. opens the wordmark, tagline, attribution, version, source and local licences.
+
+Home keeps both layouts, circular plus controls and the outlined pill. A monochrome pin overlays the icon corner. Reorder uses pinned and other sections with 48dp handles, outlined drop target and up/down controls. Drop changes the draft only. The calendar pill, pickers, history and widget retain their M4 appearance.

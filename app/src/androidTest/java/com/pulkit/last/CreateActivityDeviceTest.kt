@@ -29,8 +29,8 @@ class CreateActivityDeviceTest {
 
     private fun manageFromEmptyDashboard(grid: Boolean) {
         val repository = ActivityRepository(db.activities())
-        val model = HomeViewModel(repository)
-        ui.setContent { LASTTheme { LastApp(model, Appearance.System) {} } }
+        val model = HomeViewModel(repository, TestSettings())
+        ui.setContent { LASTTheme { LastApp(model) } }
         ui.waitUntil(10000) { model.home.value.activities != null }
         if (!grid) ui.onNodeWithContentDescription("List view").performClick()
         ui.onNodeWithText("New Activity").assertIsDisplayed().performClick()

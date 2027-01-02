@@ -35,13 +35,15 @@ internal fun Dashboard(
     onNewActivity: () -> Unit = {},
     onManage: (ActivitySummary) -> Unit = {},
     initiallyGrid: Boolean = true,
+    onLayout: ((Boolean) -> Unit)? = null,
     today: LocalDate = LocalDate.now(),
     onLog: (ActivitySummary) -> Unit = {},
     onCustomLog: (ActivitySummary) -> Unit = {},
     onDetails: (String) -> Unit = {},
     host: SnackbarHostState = remember { SnackbarHostState() }
 ) {
-    var grid by rememberSaveable { mutableStateOf(initiallyGrid) }
+    var previewGrid by rememberSaveable { mutableStateOf(initiallyGrid) }
+    val grid = if (onLayout == null) previewGrid else initiallyGrid
     val largeText = LocalDensity.current.fontScale > 1.3f
     FloatingPillLayout("New Activity", host, onNewActivity, outlined = true) { padding ->
         LazyVerticalGrid(
@@ -52,7 +54,7 @@ internal fun Dashboard(
             verticalArrangement = Arrangement.spacedBy(ItemGap)
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
-                DashboardHeader(activities.size, grid, today) { grid = it }
+                DashboardHeader(activities.size, grid, today) { onLayout?.invoke(it) ?: run { previewGrid = it } }
             }
             if (activities.isEmpty()) {
                 item(span = { GridItemSpan(maxLineSpan) }) {

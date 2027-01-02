@@ -11,5 +11,6 @@ class LastApplication : Application() {
 
 internal class AppContainer(application: Application) {
     private val database = Room.databaseBuilder(application, LastDatabase::class.java, "last.db").build()
+    val settings = StoredSettings(application)
     val activities = ActivityRepository(database.activities())
 }
