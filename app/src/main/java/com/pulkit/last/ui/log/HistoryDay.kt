@@ -31,10 +31,14 @@ internal fun groupHistory(entries: List<ActivityLogEntity>) =
 internal fun logCount(size: Int) =
     size.toString().padStart(2, '0') + if (size == 1) " LOG" else " LOGS"
 
+internal fun ActivityLogEntity.exactTime(use24: Boolean): String =
+    Instant.ofEpochMilli(occurredAt).atZone(ZoneId.of(recordedZoneId))
+        .format(if (use24) long24 else long12)
+
 internal fun ActivityLogEntity.historyTime(use24: Boolean, details: Boolean = false): String {
     val local = Instant.ofEpochMilli(occurredAt).atZone(ZoneId.of(recordedZoneId))
     if (!details) return local.format(if (use24) short24 else short12)
     val offset = local.offset.id.replace("Z", "+00:00")
     return LocalDate.parse(recordedDate).format(fullDate) + "\n" +
-        local.format(if (use24) long24 else long12) + "\n$recordedZoneId (UTC$offset)"
+        exactTime(use24) + "\n$recordedZoneId (UTC$offset)"
 }

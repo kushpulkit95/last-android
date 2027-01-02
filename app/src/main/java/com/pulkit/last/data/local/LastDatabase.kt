@@ -34,10 +34,28 @@ internal data class ActivityLogEntity(
     val note: String?
 )
 
+internal data class CalendarMark(val recordedDate: String, val activityId: String)
+
 @Dao
 internal interface ActivityDao {
     @Query("SELECT * FROM activities WHERE archived = :archived ORDER BY createdAt, id")
     fun observe(archived: Boolean): Flow<List<ActivityEntity>>
+
+    @Query("SELECT * FROM activities WHERE id = :id")
+    fun observeActivity(id: String): Flow<ActivityEntity?>
+
+    @Query("SELECT * FROM activities ORDER BY createdAt, id")
+    fun calendarActivities(): Flow<List<ActivityEntity>>
+
+    @Query("""
+        SELECT DISTINCT recordedDate, activityId FROM activity_logs
+        WHERE recordedDate >= :start AND recordedDate < :end
+        ORDER BY recordedDate, activityId
+    """)
+    fun calendarMarks(start: String, end: String): Flow<List<CalendarMark>>
+
+    @Query("SELECT * FROM activity_logs WHERE recordedDate = :date ORDER BY occurredAt DESC, id")
+    fun calendarEntries(date: String): Flow<List<ActivityLogEntity>>
 
     @Insert
     suspend fun insert(activity: ActivityEntity)

@@ -25,7 +25,7 @@ class DashboardDeviceTest {
     @Test fun emptyAndSingleActivity() {
         selectSize(0)
         ui.onNodeWithText("No activities yet").assertIsDisplayed()
-        ui.onNodeWithText("NEW ACTIVITY").assertExists()
+        ui.onNodeWithText("New Activity").assertExists()
         selectSize(1)
         ui.onNodeWithText("1 ACTIVITY").assertIsDisplayed()
         ui.onNodeWithContentDescription("Never logged").assertExists()
@@ -38,8 +38,11 @@ class DashboardDeviceTest {
                 val grid = ui.onNode(hasScrollToIndexAction())
                 grid.performScrollToIndex(0)
                 ui.onNodeWithContentDescription(layout).performClick().assertIsSelected()
-                grid.performScrollToIndex(size + 1)
-                ui.onNodeWithText("NEW ACTIVITY").assertIsDisplayed()
+                val before = ui.onNodeWithText("New Activity").fetchSemanticsNode().boundsInRoot
+                grid.performScrollToIndex(size)
+                ui.onAllNodesWithText("New Activity").assertCountEquals(1)
+                org.junit.Assert.assertEquals(before, ui.onNodeWithText("New Activity").fetchSemanticsNode().boundsInRoot)
+                ui.onNodeWithText("New Activity").assertIsDisplayed()
             }
         }
     }

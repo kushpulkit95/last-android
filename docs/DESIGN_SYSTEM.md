@@ -7,7 +7,7 @@ Doto for headings/counters; readable system sans for body. Bundle licensed font 
 
 ## Screens
 Home: date, ACTIVITY. heading, grid/list toggle, count/sort, cards, New Activity action, minimal Home/Calendar/Settings bar. Grid default. Card icon/name, color marker, large counter, weekly count and distinct plus. Today and Never logged states. List uses same state.
-Calendar: HISTORY., month arrows, filter chips, seven-column grid, dots, selected date logs, Add Entry. Details: back/menu, heading, elapsed counter, last date, week/month stats, average interval, optional interval progress, history, Log Now. Create/edit: bottom sheet with name, icon/color selectors, optional interval and save. Settings: grouped rows. Empty/error states consistent.
+Calendar: CALENDAR., month arrows, filter panel, seven-column grid, daily timeline, Add Log. Details: back/menu, heading, elapsed counter, last date, week/month stats, average interval, optional interval progress, history, Log Now. Create/edit: bottom sheet with name, icon/color selectors, optional interval and save. Settings: grouped rows. Empty/error states consistent.
 Widget: start with single-activity horizontal card inspired by board C; test size, contrast, tap targets and typography on Nothing launcher. Use system font fallback if custom dot-matrix rendering is impractical. No fake live weather or OS branding.
 
 ## M2 activity management
@@ -18,7 +18,7 @@ Tap once to log now. Long-press the plus or select Log activity from management 
 Edit reuses the creation sheet, opening the chosen icon category and prefilling the name, colour and interval. Clear the interval to remove it. Settings → Archived Activities lists archived rows with Edit, Restore and Delete via Manage. An empty list explains how to restore. Delete always names the activity, warns that history will be lost and requires Delete permanently. Cancel leaves the activity unchanged.
 
 ## M1.3 appearance and navigation
-Home, Calendar and Settings share a bottom bar and safe drawing insets. A red dot and selected tab semantics identify the current page. Calendar is a placeholder. Settings uses System default, Light or Dark for the whole app, including system bar icon brightness. System default follows Compose system dark mode. The selection survives configuration changes via saved UI state. Durable preferences wait for M5.
+Home, Calendar and Settings share a bottom bar and safe drawing insets. A red dot and selected tab semantics identify the current page. Settings uses System default, Light or Dark for the whole app, including system bar icon brightness. System default follows Compose system dark mode. The selection survives configuration changes via saved UI state. Durable preferences wait for M5.
 
 ## Activity icons
 Use `IconRegistry.categories` for the 123 activity choices across 12 groups. Keep the lowercase string keys stable across label, group and artwork changes. Store only the key in future activity records. Unknown keys render as `circle`. Grid, list and plus are reserved controls outside the activity catalogue. Use `PixelGlyph(key)` for all icons, with the accessible name on the adjacent text or parent control.
@@ -33,9 +33,8 @@ Compact (default, about 2×2) stacks the name, counter/action row and demo frequ
 The owner confirmed that all tested dimensions resized correctly on the Nothing Phone and that #1B1B1B matched the surrounding widgets. Preserve this visual baseline for M6. Actual cell sizes depend on the launcher.
 
 ## M3 history refinement (visual design approved)
-The fixed sheet header uses the activity colour only on its pixel icon, a two-line Doto name, a 48 dp close button and HISTORY. opposite the total. Show 01 LOG or plural LOGS with at least two digits. The daily heading is an opaque sticky surface with a fixed-width, font-scaled inverted weekday badge, DD MMM YYYY and individual count. A shared monochrome tile has rounded outer corners and inset dividers. Use sans-serif times and secondary notes. Show more appears only after three lines overflow. Use monochrome options and reserve red for destructive actions.
+The full-screen history header uses the activity colour only on its pixel icon, a two-line Doto name, a 48 dp Back button and HISTORY. opposite the total. Show 01 LOG or plural LOGS with at least two digits. The daily heading is an opaque sticky surface with a fixed-width, font-scaled inverted weekday badge, DD MMM YYYY and individual count. A shared monochrome tile has rounded outer corners and inset dividers. Use sans-serif times and secondary notes. Show more appears only after three lines overflow. Use monochrome options and reserve red for destructive actions.
 
-Short histories fit content. The 48 dp handle is the intended resize control for longer histories. Inconsistent resizing is tracked as TD-001 for M7. Tap or drag up/down to switch height in 200 ms. List scrolling ends at the list boundary. Keep the grouped sticky date styling, note animation and keyed row motion. Close with X, Back or a tap outside.
 
 The calendar retains its manual pencil toggle.
 
@@ -43,3 +42,20 @@ The calendar retains its manual pencil toggle.
 SET TIME uses sans-serif and a monochrome pixel clock. One subtly elevated rounded module contains the Doto hour, colon and minute with centred muted HOUR and MINUTE labels. A short foreground underline marks focus. Show two digits initially and pad a single digit on blur so typing and cursor movement remain natural.
 
 Follow Android's clock preference. In 12-hour mode use an inverted selected AM/PM segment, stacked vertically beside the numbers or horizontally below when width or font scale requires it. In 24-hour mode centre the numbers without period controls. Keep the keyboard-only interaction, text Cancel and filled monochrome Confirm. No separate clock preference.
+
+## M4.1 Calendar
+Use a Doto CALENDAR. heading, pixel filter control, rounded month surface, monochrome arrows, summary and Today shortcut. The Monday-first grid crossfades on horizontal swipes. Empty edge cells stay blank. A filled date marks selection and a thin ring marks today. Show up to three activity dots and compact overflow (+N, or + above nine extra). Date semantics include the full activity count. A single lazy vertical list contains the month and timeline. Use sans-serif times, activity markers on a thin line, rounded modules, coloured pixel icons, optional notes and overflow menus. Design F1 places one fixed Add Log pill at bottom centre, 16 dp above navigation. Use a pixel plus, medium sans-serif label, 20 dp horizontal padding, at least 48 dp height and 2 dp elevation. Use onSurface for the pill and surface for its contents. Place snackbars above it and reserve measured space for both at the end of the timeline. Show on today and historical dates even when filters hide entries. Disable when no activities are eligible and hide on future dates. Filter and activity selection use scrollable sheets.
+
+M4.2 uses a compact back and management bar, centred activity-coloured pixel icon, name, large Doto elapsed counter and exact last local date and time. Never logged uses dashes, today uses 00. Show weekly, monthly, average interval and total modules in two columns with adaptive Doto figures. Only overdue interval text uses red. A fixed 56 dp monochrome plus at bottom right supports quick and custom logging with Undo above it. Hide it for archived activities.
+
+Recent history includes every entry on the latest three recorded dates. View All History opens an independent full-screen list with activity identity, total count, sticky dates and shared note and entry actions. TD-001 resolved on 2027-01-02 through accepted full-screen history navigation.
+
+## M4.1 floating actions
+FloatingPillLayout places both actions 16 dp above the bottom tabs inside the existing safe area. It measures the pill and snackbar together for scrollable bottom clearance. Use a 48 dp minimum height, 20 dp horizontal padding, medium sans-serif label, pixel plus and 2 dp elevation.
+
+Home uses Option B for New Activity, an opaque surface with onSurface text and icon and a neutral 1 dp outline. This is the single creation action in grid, list and empty states. Calendar retains the approved F1 filled Add Log treatment for its primary action.
+
+## M4.2 refinement
+Recent History uses up to three rounded date headers. Keep the weekday badge, date, daily count and rotating chevron together. The whole header toggles its own group with spoken expansion state. All start collapsed. Full history remains expanded and sticky, reached by View All History or management History.
+
+Home uses 38 dp monochrome circular plus surfaces inside 48 dp targets in grid and list. Keep the Details action at 56 dp. Grid names occupy remaining header width on one line with trailing ellipsis. Preserve full accessible names and list wrapping. Keep aligned counters and footer actions without fixed card heights.

@@ -3,7 +3,6 @@
 package com.pulkit.last.ui.log
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -21,14 +20,7 @@ import java.time.ZoneOffset.UTC
 
 @Composable
 internal fun LogSheets(controller: LogController) {
-    val draft = controller.draft
-    val historyState = rememberSaveableStateHolder()
-    if (draft == null) {
-        controller.selected?.let { activity ->
-            historyState.SaveableStateProvider(activity.id) { HistorySheet(activity, controller) }
-        }
-        return
-    }
+    val draft = controller.draft ?: return
     val activity = draft.activity
     ModalBottomSheet(
         onDismissRequest = controller::dismiss,

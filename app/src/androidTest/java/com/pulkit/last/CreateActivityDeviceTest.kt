@@ -33,7 +33,7 @@ class CreateActivityDeviceTest {
         ui.setContent { LASTTheme { LastApp(model, Appearance.System) {} } }
         ui.waitUntil(10000) { model.home.value.activities != null }
         if (!grid) ui.onNodeWithContentDescription("List view").performClick()
-        ui.onNodeWithText("NEW ACTIVITY").performScrollTo().performClick()
+        ui.onNodeWithText("New Activity").assertIsDisplayed().performClick()
         ui.onNodeWithText("CREATE").performScrollTo().performClick()
         ui.onNodeWithText("Enter an activity name.").assertExists()
         ui.onAllNodes(hasSetTextAction())[0].performScrollTo().performTextInput("  Read  ")

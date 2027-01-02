@@ -45,9 +45,10 @@ internal class HomeViewModel(private val repository: ActivityRepository) : ViewM
     private val currentDate = MutableStateFlow(repository.today())
     val today = currentDate.asStateFlow()
     private val notice = MutableStateFlow<LogNotice?>(null)
-    val logs = LogController(repository, viewModelScope) { activity, id ->
+    val calendar = com.pulkit.last.ui.calendar.CalendarController(repository, today, viewModelScope)
+    val logs = LogController(repository, viewModelScope) { activity, id, hidden ->
         refreshDate()
-        notice.value = LogNotice("Logged ${activity.name}", id)
+        notice.value = LogNotice(if (hidden) "Logged ${activity.name} (hidden by filters)" else "Logged ${activity.name}", id)
     }
     val logNotice = notice.asStateFlow()
     val home = observe(false)
@@ -66,6 +67,8 @@ internal class HomeViewModel(private val repository: ActivityRepository) : ViewM
             })
         }.catch { emit(HomeState(loadFailed = true)) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), HomeState())
+
+    fun details(id: String) = com.pulkit.last.ui.details.observeDetails(repository, id, today)
 
     fun refreshDate() { currentDate.value = repository.today() }
 

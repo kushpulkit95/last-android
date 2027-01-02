@@ -1,5 +1,9 @@
 package com.pulkit.last.ui
 
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import com.pulkit.last.ui.details.ActivityDestination
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -48,10 +52,13 @@ internal fun LastApp(model: HomeViewModel, appearance: Appearance, onAppearance:
     var tab by rememberSaveable { mutableStateOf(Tab.Home) }
     val form by model.form.collectAsStateWithLifecycle()
     val menu by model.management.collectAsStateWithLifecycle()
-    var showArchive by rememberSaveable { mutableStateOf(false) }
     form?.let { ActivityEditorSheet(it, model::change, model::cancel, model::save) }
     LogSheets(model.logs)
-    menu?.let { ManagementMenu(it, model) }
+    val nav = rememberNavController()
+    fun history(id: String) {
+        nav.navigate("history/$id") { launchSingleTop = true }
+    }
+    menu?.let { ManagementMenu(it, model, ::history) }
     val host = remember { SnackbarHostState() }
     val notice by model.logNotice.collectAsStateWithLifecycle()
     LaunchedEffect(notice) {
@@ -64,69 +71,91 @@ internal fun LastApp(model: HomeViewModel, appearance: Appearance, onAppearance:
         model.finishNotice(shown, undo = result == SnackbarResult.ActionPerformed)
     }
     RefreshCalendarDate(model)
+    Surface(color = MaterialTheme.colorScheme.background) {
+        NavHost(nav, startDestination = "tabs",
+            modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+            composable("tabs") {
+                MainTabs(model, appearance, onAppearance, tab, { tab = it }, host) { id ->
+                    nav.navigate("details/$id") { launchSingleTop = true }
+                }
+            }
+            for (route in listOf("details", "history")) {
+                composable("$route/{id}") { entry ->
+                    val id = entry.arguments?.getString("id").orEmpty()
+                    ActivityDestination(id, route == "history", model, host,
+                        back = { nav.navigateUp() },
+                        missing = { nav.popBackStack("tabs", false) },
+                        viewAll = { history(id) })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MainTabs(
+    model: HomeViewModel, appearance: Appearance, onAppearance: (Appearance) -> Unit,
+    tab: Tab, select: (Tab) -> Unit, host: SnackbarHostState, openDetails: (String) -> Unit
+) {
+    var showArchive by rememberSaveable { mutableStateOf(false) }
     val states = rememberSaveableStateHolder()
     BackHandler(tab != Tab.Home) {
-        if (showArchive) showArchive = false else tab = Tab.Home
+        if (showArchive) showArchive = false else select(Tab.Home)
     }
-
-    Surface(color = MaterialTheme.colorScheme.background) {
-        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-            Box(Modifier.weight(1f).fillMaxWidth()) {
-                states.SaveableStateProvider(tab.name) {
-                    when (tab) {
-                        Tab.Home -> {
-                            val state by model.home.collectAsStateWithLifecycle()
-                            val today by model.today.collectAsStateWithLifecycle()
-                            val activities = state.activities
-                            when {
-                                state.loadFailed -> Page("ACTIVITY.") {
-                                    Text("Could not load activities.")
-                                    Button(onClick = model::retry) { Text("Retry") }
-                                }
-                                activities == null -> CircularProgressIndicator(Modifier.align(Alignment.Center))
-                                else -> Dashboard(activities, onNewActivity = model::open,
-                                    onManage = { model.manage(it, false) }, today = today, onLog = model::quickLog,
-                                    onCustomLog = model.logs::open)
+    Column(Modifier.fillMaxSize()) {
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            states.SaveableStateProvider(tab.name) {
+                when (tab) {
+                    Tab.Home -> {
+                        val state by model.home.collectAsStateWithLifecycle()
+                        val today by model.today.collectAsStateWithLifecycle()
+                        val activities = state.activities
+                        when {
+                            state.loadFailed -> Page("ACTIVITY.") {
+                                Text("Could not load activities.")
+                                Button(onClick = model::retry) { Text("Retry") }
                             }
+                            activities == null -> CircularProgressIndicator(Modifier.align(Alignment.Center))
+                            else -> Dashboard(activities, host = host, onNewActivity = model::open,
+                                onManage = { model.manage(it, false) }, today = today, onLog = model::quickLog,
+                                onCustomLog = model.logs::open, onDetails = openDetails)
                         }
-                        Tab.Calendar -> Page("CALENDAR.") {
-                            Text("Calendar preview only. History is coming later.")
-                        }
-                        Tab.Settings -> if (showArchive) {
-                            ArchivedActivities(model) { showArchive = false }
-                        } else Page("SETTINGS.") {
-                            Text("Appearance", style = MaterialTheme.typography.titleMedium)
-                            Column(Modifier.selectableGroup()) {
-                                Appearance.entries.forEach { option ->
-                                    val selected = appearance == option
-                                    Row(
-                                        Modifier.fillMaxWidth().heightIn(min = 52.dp)
-                                            .selectable(selected, role = Role.RadioButton) {
-                                                onAppearance(option)
-                                            },
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        RadioButton(selected, onClick = null)
-                                        Spacer(Modifier.width(ItemGap))
-                                        Text(option.label)
-                                    }
+                    }
+                    Tab.Calendar -> com.pulkit.last.ui.calendar.CalendarScreen(model.calendar, model.logs, host)
+                    Tab.Settings -> if (showArchive) {
+                        ArchivedActivities(model) { showArchive = false }
+                    } else Page("SETTINGS.") {
+                        Text("Appearance", style = MaterialTheme.typography.titleMedium)
+                        Column(Modifier.selectableGroup()) {
+                            Appearance.entries.forEach { option ->
+                                val selected = appearance == option
+                                Row(
+                                    Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                                        .selectable(selected, role = Role.RadioButton) {
+                                            onAppearance(option)
+                                        },
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    RadioButton(selected, onClick = null)
+                                    Spacer(Modifier.width(ItemGap))
+                                    Text(option.label)
                                 }
                             }
-                            Text("Applies to this session", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                            OutlinedButton(onClick = { showArchive = true },
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                                Text("Archived Activities")
-                            }
+                        }
+                        Text("Applies to this session", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        OutlinedButton(onClick = { showArchive = true },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                            Text("Archived Activities")
                         }
                     }
                 }
-                SnackbarHost(host, Modifier.align(Alignment.BottomCenter))
             }
-            BottomTabs(tab) {
-                showArchive = false
-                tab = it
-            }
+            if (tab == Tab.Settings) SnackbarHost(host, Modifier.align(Alignment.BottomCenter))
+        }
+        BottomTabs(tab) {
+            showArchive = false
+            select(it)
         }
     }
 }

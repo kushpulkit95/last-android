@@ -1,9 +1,9 @@
 # Progress
-Updated 2026-12-31.
+Updated 2027-01-02.
 - Approved: name/tagline, product decisions, architecture in principle, visual identity and boards A/B/C.
 - Owner reports Android Studio installed, USB debugging enabled, generated Compose project built and Hello Android launched on Nothing Phone.
 - M0 complete. Independent debug build and unit test passed. Owner confirmed the template launched on a physical phone.
-- M1 complete and accepted on 2026-12-21. M2 complete and accepted on 2026-12-24. M3 complete and accepted on 2026-12-31 with TD-001 deferred to M7. M4 is next and has not started.
+- M1 complete and accepted on 2026-12-21. M2 complete and accepted on 2026-12-24. M3 complete and accepted on 2026-12-31. M4 accepted 2027-01-02. TD-001 resolved. Manual Git checkpoint pending. M5 is next and has not started.
 - Open decisions include the final app icon, public licence and future dependency versions. Production widget work remains in M6.
 
 ## 2026-12-20 — M0 verification
@@ -101,6 +101,46 @@ Updated 2026-12-31.
 - TD-001 remains open for M7. Ordinary history scrolling and sticky headings work. Handle-controlled expansion and collapse are inconsistent on the phone. No fix attempted during closure.
 - Final Gradle rerun passed :app:assembleDebug, :app:testDebugUnitTest (26/26) and :app:compileReleaseKotlin. Latest isolated device run passed 26/26 before closure. Room v1, backup exclusions and offline permissions verified. No normal phone installation or data operations during closure.
 - Next milestone is M4 Calendar and details. Implementation has not started.
+
+## 2026-12-31 - M4.1 calendar implemented, pending review
+- Verified M3 merge fb06b97 on main, origin/main and remote before branching to feature/m4-calendar. Baseline 26 JVM tests passed.
+- Added monthly navigation and indicators, UUID filters with optional archives, individual daily timeline and selected-date logging. Shared M3 edit, details, confirmed deletion and Undo. No schema, dependency, picker or widget changes.
+- Gradle :app:assembleDebug :app:testDebugUnitTest :app:compileReleaseKotlin and isolated APK builds passed. 30 JVM tests (26 existing, 4 new) and 31 isolated device tests (26 existing, 5 new) passed. Checked leap-day navigation, swipe clamping, tab state, filters, archived edit/delete, hidden insertion and Undo, original dates and empty states.
+- Verified isolated target, debug APK and merged debug/release manifests. No network permissions. Automatic backup disabled with database exclusions. Removed only the two approved temporary packages and confirmed the normal app remained installed.
+- Owner review pending for layout, themes, large fonts, landscape, scrolling, accessibility and live rollover. TD-001 remains deferred to M7. No M4.2 or M4.3 work and no commit.
+
+## 2026-12-31 - M4.1 Calendar Add Log placement
+- Owner passed all 28 original Calendar checks. Implemented Design F1 in CalendarScreen and LastApp. One centred floating pill stays above navigation while the list scrolls. Snackbars appear above it. Future dates hide the action.
+- Gradle :app:assembleDebug :app:testDebugUnitTest :app:compileReleaseKotlin and isolated APK builds passed. 30 JVM and 32 isolated device tests passed. CalendarDeviceTest covers fixed position across a theme change and 40 entries, last-row clearance, empty dates, future visibility, filtered logging, date prefill and Undo. Removed both approved temporary packages and verified the normal app remained installed.
+- F1 awaits visual feedback. TD-001 deferred to M7. M4.2 and M4.3 pending.
+
+## 2026-12-31 - Home New Activity Option B
+- Owner accepted Calendar F1 (8/8). Extracted FloatingPillLayout with filled Calendar Add Log and outlined Home New Activity. Grid, list and empty state use the same single creation action. Padding allows the last card to scroll clear of the pill and snackbar.
+- Post-F1 baseline 30 JVM and 32 isolated tests. Final :app:assembleDebug, :app:testDebugUnitTest and :app:compileReleaseKotlin passed. 30 JVM and 33 isolated device tests passed including new long-dashboard quick log, Undo and creation sheet coverage. Calendar F1 regression passed.
+- Room v1, offline permissions and backup exclusions unchanged. Removed both approved isolated packages and verified normal app remained installed. Home visual acceptance pending. M4.2 and M4.3 pending. TD-001 deferred to M7.
+
+## 2027-01-02 - M4.2 Activity Details and full-screen history
+- Owner accepted M4.1 (50/50). Preflight feature/m4-calendar and live remote matched db93bb3. Working tree clean. Baseline 30 JVM and 33 isolated tests.
+- Navigation Compose 2.9.7 added for UUID destinations. Home card tap opens reactive Details. Icon, long press and nested plus retain their own actions. Details shares activity management, date calculations, custom and quick logging and Undo. Full history and three-date preview share lazy rows and entry actions. TD-001 remains deferred to M7.
+- Gradle :app:assembleDebug :app:testDebugUnitTest :app:compileReleaseKotlin and both isolated APK builds passed. 32/32 JVM tests and 36/36 isolated phone tests passed after unlocking the phone. New coverage includes distinct-date preview, interval wording and counts, both card layouts, nested actions, custom and quick logging, Undo, reactive metadata and archive changes, missing IDs, full history scrolling, note editing and exact deletion.
+- Room v1 and exported schema unchanged. Debug APK and debug/release manifests checked for offline permissions and backup exclusions. Only the two approved temporary packages removed. Normal installation confirmed present.
+- Pending physical acceptance of visual hierarchy, themes, large type, long names, scroll restoration and live date rollover. M4.3 has not started. No commit, merge or push.
+
+## 2027-01-02 - M4.2 consolidated refinement
+- Owner reported 36/37 earlier checks passed. Before production edits the five-date device fixture showed the newest three dates and excluded the older two. No leak reproduced. All selected entries previously rendered expanded and the separate management sheet showed all dates.
+- Recent groups now start collapsed, expand independently by recorded date and discard obsolete keys. Full history remains expanded with sticky headers. Management History and View All use one UUID destination with Back to origin. Removed the history sheet, drag handle and controller selection. TD-001 replacement implemented, awaiting physical acceptance.
+- Both dashboard layouts use circular quick-log buttons. Grid names use a single ellipsized line and retain full accessible names. List wrapping remains unchanged.
+- Baseline 32 JVM and 36 isolated. Final 33 JVM and 40 isolated tests passed. Gradle :app:assembleDebug :app:testDebugUnitTest :app:compileReleaseKotlin and isolated APK builds passed. Room v1, offline permissions, backup exclusions and whitespace verified.
+- Replaced longHistorySupportsExpansionAndStickyDates with longFullHistorySupportsStickyDates and mediumHistoryListDoesNotResizeSheet with directHistoryKeepsFixedHeaderAndReturnsHome. Updated short-history picker cancellation and log management assertions for full-screen Back. New tests cover date replacement, collapsed groups, archive return, full list boundaries and long names.
+- Pending owner confirmation of these four refinements, especially large-font grid alignment and retirement of all old history routes. M4.3 has not started. No commit, merge or push.
+
+## 2027-01-02 - M4.3 complete and M4 accepted
+- M4.1 owner checks passed 50/50 (28 Calendar, 8 filled Add Log, 14 outlined New Activity). M4.2 passed 36/37 initially and 23/23 refinement checks. Owner accepted all four refinements.
+- The original take(3) grouped selection did not reproduce a fourth-date leak. Expanded entries and the separate complete management history contributed to the reported experience. Recent dates now start collapsed. TD-001 resolved 2027-01-02 through physically accepted full-screen replacement. No old sheet consumers remain.
+- Audited Home, Calendar, Details, History and archived management. Added one isolated test for Calendar creation of a log, Home and Details consistency, same-day quick logging and exact Undo back to Calendar. No production changes during M4.3.
+- Baseline 33 JVM and 40 isolated. Gradle :app:assembleDebug :app:testDebugUnitTest :app:compileReleaseKotlin and isolated builds passed. Three setup timeouts while the phone was locked. Complete unlocked rerun passed 41/41 isolated tests plus 33/33 JVM, 74 total. Removed only approved temporary packages and confirmed normal installation.
+- Room v1 unchanged. No M4.3 dependencies. Verified offline merged manifests, packaged database exclusions and Git whitespace. No targeted physical retest needed.
+- Manual checkpoint pending on feature/m4-calendar after db93bb3. No commit, merge or push. M5 Settings, Preferences and Backup is next and not started.
 
 ## Session log template
 Date / milestone / changed files / commands and observed results / device checks / unresolved issues / next action / checkpoint (if approved).

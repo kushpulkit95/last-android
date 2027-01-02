@@ -54,6 +54,12 @@ internal class ActivityRepository(
         return LogInput(now.toLocalDateTime().truncatedTo(MINUTES), now.zone, offset = now.offset)
     }
 
+    fun calendarActivities() = dao.calendarActivities()
+    fun calendarMarks(month: java.time.YearMonth) =
+        dao.calendarMarks(month.atDay(1).toString(), month.plusMonths(1).atDay(1).toString())
+    fun calendarEntries(date: LocalDate) = dao.calendarEntries(date.toString())
+
+    fun observeActivity(id: String) = dao.observeActivity(id)
     fun observeLogs(activityId: String) = dao.observeLogs(activityId)
 
     fun observeStats(today: Flow<LocalDate>) = combine(dao.observeDays(), today) { rows, date ->
