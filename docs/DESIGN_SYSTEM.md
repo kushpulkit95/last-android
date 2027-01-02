@@ -61,6 +61,12 @@ Recent History uses up to three rounded date headers. Keep the weekday badge, da
 Home uses 38 dp monochrome circular plus surfaces inside 48 dp targets in grid and list. Keep the Details action at 56 dp. Grid names occupy remaining header width on one line with trailing ellipsis. Preserve full accessible names and list wrapping. Keep aligned counters and footer actions without fixed card heights.
 
 ## M5.1 Settings
-SETTINGS. uses stacked rounded sections with pixel glyphs, dividers and full-row targets. Appearance opens miniature theme and layout choices. Activity organisation offers sort and REORDER. Preferences has an inline haptics switch. Data management shows Archived Activities with a count and inactive Backup & restore marked Coming next. About LAST. opens the wordmark, tagline, attribution, version, source and local licences.
+SETTINGS. uses stacked rounded sections with pixel glyphs, dividers and full-row targets. Appearance opens miniature theme and layout choices. Activity organisation offers sort and REORDER. Preferences has an inline haptics switch. Data management shows Archived Activities with a count and Backup & restore. About LAST. opens the wordmark, tagline, attribution, version, source and local licences.
 
 Home keeps both layouts, circular plus controls and the outlined pill. A monochrome pin overlays the icon corner. Reorder uses pinned and other sections with 48dp handles, outlined drop target and up/down controls. Drop changes the draft only. The calendar pill, pickers, history and widget retain their M4 appearance.
+
+## M5.2 Data Management
+BACKUP. uses “Your history belongs to you.” and grouped Local Data, Backup & Restore and Recovery modules. Doto counters show active and archived activities, individual logs and estimated KiB. Export uses a filled monochrome pill, import an outlined pill. The scrollable preview keeps Cancel and Export current data first separate from the red Restore backup confirmation. Recovery progress is indeterminate. Retry is the only recovery error action. The privacy text covers destination choice, lack of encryption and loss of private copies on uninstall or device loss.
+
+## M5.3 audit
+Retain the accepted Backup screen. Capacity or clock errors use the existing feedback dialog. Counts remain visible when size exceeds the supported limit. A failed safety snapshot explains why replacement was stopped. Keep unencrypted export and local recovery disclosures visible.

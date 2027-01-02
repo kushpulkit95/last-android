@@ -47,7 +47,7 @@ class SettingsDeviceTest {
         tap("Grid")
         row("Haptic feedback")
         assertFalse(prefs.data.value.haptics)
-        ui.onNodeWithText("Coming next").performScrollTo().assertIsDisplayed()
+        ui.onNodeWithText("Backup & restore").performScrollTo().assertHasClickAction()
         row("About LAST.")
         val version = context.packageManager.getPackageInfo(context.packageName, 0).versionName
         ui.onNodeWithText("Version $version").performScrollTo().assertIsDisplayed()

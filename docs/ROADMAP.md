@@ -9,12 +9,12 @@ One milestone per Codex task. Build and relevant tests must pass; owner confirms
   - M4.1 Calendar and both floating actions accepted (50/50).
   - M4.2 Collapsed recent dates, unified full-screen history, circular quick logs and aligned grid accepted (36/37 initially, then 23/23 refinement checks).
   - M4.3 Integration complete. 33 JVM and 41 isolated tests passed.
-- M5 Settings, Preferences and Backup
-  - M5.1 implemented, awaiting physical acceptance. Grouped Settings, persistent appearance, layout, seven sorts, pinning, manual order, haptics and About.
-  - M5.2 not started. Dedicated Data Management destination, SAF versioned JSON backup and validated replacement including preferences. Plan for interruption and cross-store recovery.
-  - M5.3 not started. Integration, restart, invalid-file and round-trip verification and acceptance.
-- M6 Widget: independently configured instances, quick log, deep link, shared repository, refresh after changes and date rollover best effort, missing activity state; physical device test including multiple widgets and process restart.
-- M7 Release: remove demo data, verify accessibility and edge cases, regression build/tests, app icon, licence and attribution, README install instructions, signed APK; preserve signing key securely; GitHub release only with owner approval.
+- M5 Settings, Preferences and Backup (complete, Git checkpoint pending)
+  - M5.1 accepted 67/67 and pushed at 231df56. Grouped Settings, persistent appearance, layout, seven sorts, pinning, manual order, haptics and About.
+  - M5.2 accepted (11/11 walkthrough, five fixtures). Data Management, SAF JSON v1, validated replacement, one private safety copy and durable cross-store recovery.
+  - M5.3 integration complete. 44 JVM and 54 isolated tests passed. Separate restart and interruption checks passed.
+- M6 Widget (not started): independently configured instances, quick log, deep link, shared repository, refresh after changes and date rollover best effort, missing activity state; physical device test including multiple widgets and process restart.
+- M7 Release (not started): remove demo data, verify accessibility and edge cases, regression build/tests, app icon, licence and attribution, README install instructions, signed APK; preserve signing key securely; GitHub release only with owner approval.
 
 Target 17–32 focused implementation hours is optimistic; prioritize usable core and avoid scope expansion. If widget styling is blocked, ship a simpler functional widget or obtain owner approval to defer.
 

@@ -55,7 +55,7 @@ Store occurrence instant and original local calendar date/zone; backdated entrie
 ui/{home,calendar,activity,settings,components,navigation,theme}; data/{local,repository,preferences,backup}; widget; util. UI observes ViewModel state; ViewModel calls repository; repository owns shared Room writes and queries. Widget uses same repository and requests refresh after mutations. No duplicated persistent counters. DataStore stores theme, layout, sort, haptics and widget configuration as appropriate. Use lifecycle-aware collection and IO dispatch for file operations.
 
 ## Backup
-Versioned JSON envelope with schemaVersion, exportedAt, activities and logs. Validate required fields, IDs, foreign keys, date/time, enum keys, intervals and supported version before mutation; reject duplicates/orphans. Import in a single Room transaction; rollback on failure. Preserve IDs, refresh widgets. Use SAF streams, no broad storage permission. Export/import activity data only in V1. Explicitly disable automatic cloud backup or configure exclusions for personal data; verify platform behavior. Never log personal data or backup contents.
+See [Backup version 1 and recovery](BACKUP.md). Android JsonReader and JsonWriter process explicit portable records. The native document picker provides content URIs. No storage or network permission is required. Never log backup contents.
 
 ## M1.4 widget feasibility (debug only)
 
@@ -115,4 +115,10 @@ The creation-ordered Room stream includes archived rows. On ID changes and start
 
 Home combines active rows, existing statistics and preferences off the main thread. Pinned first, then selected comparison, then ascending creation timestamp and UUID. Recently added reverses timestamp only. Recency uses latest occurrence milliseconds with nulls last descending and first ascending. Alphabetical uses String.CASE_INSENSITIVE_ORDER. Frequency counts individual Monday to Sunday logs, highest first.
 
-M5.2 should export typed preferences plus active and archived rows, IDs, icon, colour, interval, logs, notes, exact timestamps, recorded dates and zones. Exclude widget bindings and derived statistics. Coordinate reconciliation during replacement and design interruption recovery before promising atomic restore. No backup format or restore code exists yet.
+## M5.2 backup
+AppContainer owns BackupManager, LocalData and the session gate. A session binds activity repository writes and DataStore updates to a shared mutex. HomeViewModel only receives gated preferences. Restore invalidates the session and starts a new ViewModel store generation after readback, so pending Undo, navigation, drafts and queued old reconciliation cannot target restored records. Automatic reconciliation is inactive during replay. Startup blocks on journal inspection. Backup work runs on IO. Room and DataStore remain separate stores with durable recovery, not one transaction.
+
+The Backup screen subscribes to Room invalidations and DataStore while visible. The estimated size comes from the actual indented UTF-8 representation rounded up to KiB. Last export is an operational DataStore key updated after external stream close only. The retained snapshot and journal are in noBackupFilesDir. The existing debug widget remains independent.
+
+## M5.3 compatibility checks
+The Room snapshot transaction checks combined record count and a lower bound on text bytes before loading rows. A bounded encoding remains decisive. Both external paths use portableBytes and the v1 decoder with a common captured clock. Private safety staging and replay retain their clock exception. An unrepresentable safety copy aborts before replacement. See [backup capacity policy](BACKUP.md). No schema, dependency or session protocol change.

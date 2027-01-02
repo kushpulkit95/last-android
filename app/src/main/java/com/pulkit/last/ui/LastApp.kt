@@ -48,7 +48,7 @@ private enum class Tab(val icon: String) {
 }
 
 @Composable
-internal fun LastApp(model: HomeViewModel) {
+internal fun LastApp(model: HomeViewModel, backups: com.pulkit.last.backup.BackupManager? = null) {
     val error by model.preferenceError.collectAsStateWithLifecycle()
     error?.let {
         AlertDialog(onDismissRequest = { model.preferenceError.value = null },
@@ -85,6 +85,9 @@ internal fun LastApp(model: HomeViewModel) {
                 MainTabs(model, tab, { tab = it }, host, { nav.navigate(it) }) { id ->
                     nav.navigate("details/$id") { launchSingleTop = true }
                 }
+            }
+            composable("backup") {
+                if (backups != null) com.pulkit.last.backup.BackupScreen(backups) { nav.navigateUp() }
             }
             composable("about") { About { nav.navigateUp() } }
             composable("reorder") { Reorder(model) { nav.navigateUp() } }

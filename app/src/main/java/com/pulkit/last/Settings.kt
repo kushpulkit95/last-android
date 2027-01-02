@@ -80,6 +80,18 @@ internal class StoredSettings(context: Context) : SettingsRepository {
         }
     }
 
+    // Used only under the recovery lock. Leave operational keys alone.
+    suspend fun replace(next: Settings) {
+        store.edit { values ->
+            values[theme] = next.theme.name.uppercase()
+            values[layout] = next.layout.name
+            values[sort] = next.sort.name
+            values[haptics] = next.haptics
+            values[pins] = next.pins
+            values[order] = next.order.joinToString(",")
+        }
+    }
+
     companion object {
         private val theme = stringPreferencesKey("theme")
         private val layout = stringPreferencesKey("layout")

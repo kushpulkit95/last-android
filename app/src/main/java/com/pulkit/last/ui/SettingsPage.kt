@@ -65,7 +65,7 @@ internal fun SettingsPage(model: HomeViewModel, navigate: (String) -> Unit, arch
         Section("DATA MANAGEMENT") {
             Setting("archive", "Archived Activities", rows?.count { it.archived }?.toString(), archive)
             Rule()
-            Setting("folder", "Backup & restore", "Coming next")
+            Setting("folder", "Backup & restore") { navigate("backup") }
         }
         Section("ABOUT") { Setting("user", "About LAST.") { navigate("about") } }
     }
